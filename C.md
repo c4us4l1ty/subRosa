@@ -13,4 +13,12 @@ BASE = 0x2719f044661eC05e1b2B495000c36b79a0DecE9b
 POLYGON = 0x2719f044661eC05e1b2B495000c36b79a0DecE9b
 <img width="307" height="307" alt="image" src="https://github.com/user-attachments/assets/995a5782-6afe-4a09-9dd2-b1d0552a90ab" /> - POLYGON QR
 
+HyperEVM = 0x2719f044661eC05e1b2B495000c36b79a0DecE9b
+<img width="307" height="307" alt="image" src="https://github.com/user-attachments/assets/0f6105f4-9c2d-4356-9cc6-e1cc24eeb3a7" /> - HyperEVM QR
+
+Robinhood Chain = 0x2719f044661eC05e1b2B495000c36b79a0DecE9b
+<img width="307" height="307" alt="image" src="https://github.com/user-attachments/assets/70d98e18-c2fb-410f-a644-765b371eca32" /> - Robinhood Chain QR
+
+
+
 
