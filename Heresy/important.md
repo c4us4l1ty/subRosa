@@ -70,7 +70,7 @@ Heresy/
   important.md                 this file
   README.md                    user-facing docs
   rust/
-    Cargo.toml                 crate "heresy", cdylib+rlib, deps: jni, libc only
+    Cargo.toml                 crate "heresy", cdylib+rlib, deps: jni only
     src/lib.rs                 JNI surface, tunnel lifecycle, tor probe, stats
     src/hev.rs                 dlopen driver + config yaml (mapdns contract)
     src/socks.rs               SOCKS5 CONNECT client (used by the probe)
@@ -139,7 +139,7 @@ python3 -m unittest discover -s Heresy/tests # contract golden values
 
 ## 5. Coding conventions
 
-* **Rust**: std + `libc` + `jni` only. No async runtime, no new crates without a
+* **Rust**: std + `jni` only (dlopen comes straight from libdl). No async runtime, no new crates without a
   written reason. Pure functions (`config_yaml`, framing) stay testable on host.
 * **Java**: framework APIs only. No AndroidX *UI*, no Kotlin. The only AndroidX
   artifact is `localbroadcastmanager`, which `tor-android` requires at runtime.
