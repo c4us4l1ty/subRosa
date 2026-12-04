@@ -9,7 +9,8 @@
 //! The packet datapath itself lives in hev-socks5-tunnel (MIT, lwIP), loaded
 //! with dlopen; Tor is bundled by the `tor-android` AAR and started by Java.
 
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -21,9 +22,20 @@ mod hev;
 mod logbuf;
 mod socks;
 
+/// True from the moment an engine thread is spawned until it returns. Cleared
+/// *before* the `done` flag is signalled, so "done" always implies "not alive".
+static ENGINE_ALIVE: AtomicBool = AtomicBool::new(false);
+
+/// Incremented for every engine start. An engine only clears the liveness flag
+/// when it is still the newest one, so a wedged predecessor finishing late
+/// cannot make its successor look dead.
+static GENERATION: AtomicU64 = AtomicU64::new(0);
+
 struct Tunnel {
+    generation: u64,
     started: Instant,
     handle: Option<JoinHandle<()>>,
+    done: Arc<(Mutex<bool>, Condvar)>,
 }
 
 fn tunnel_slot() -> &'static Mutex<Option<Tunnel>> {
@@ -32,53 +44,133 @@ fn tunnel_slot() -> &'static Mutex<Option<Tunnel>> {
 }
 
 fn running_inner() -> bool {
+    // A slot alone proves nothing: the engine may have exited on its own.
+    if !ENGINE_ALIVE.load(Ordering::SeqCst) {
+        return false;
+    }
     tunnel_slot()
         .lock()
         .map(|guard| guard.is_some())
         .unwrap_or(false)
 }
 
+fn wait_finished(done: &Arc<(Mutex<bool>, Condvar)>, timeout: Duration) -> bool {
+    let (lock, condvar) = &**done;
+    let guard = match lock.lock() {
+        Ok(guard) => guard,
+        Err(_) => return false,
+    };
+    match condvar.wait_timeout_while(guard, timeout, |finished| !*finished) {
+        Ok((guard, _)) => *guard,
+        Err(_) => false,
+    }
+}
+
+/// Ask the engine to unwind, wait for it, and reap its thread.
+///
+/// `hev_socks5_tunnel_quit` only sets a global "stop" flag, and a *following*
+/// engine would consume that stale flag and exit immediately. So quit is only
+/// issued while our own engine thread is known to be alive to consume it.
+fn retire(mut tunnel: Tunnel, timeout: Duration) -> bool {
+    if ENGINE_ALIVE.load(Ordering::SeqCst) {
+        hev::request_quit();
+    }
+    let finished = wait_finished(&tunnel.done, timeout);
+    if GENERATION.load(Ordering::SeqCst) == tunnel.generation {
+        ENGINE_ALIVE.store(false, Ordering::SeqCst);
+    }
+    if let Some(handle) = tunnel.handle.take() {
+        if finished {
+            let _ = handle.join();
+        } else {
+            // Never block the caller forever on a wedged engine.
+            thread::spawn(move || {
+                let _ = handle.join();
+                logbuf::log("tunnel thread joined late");
+            });
+        }
+    }
+    finished
+}
+
 pub fn start_tunnel(config_path: &str, tun_fd: i32) -> Result<(), String> {
-    let mut slot = tunnel_slot()
-        .lock()
-        .map_err(|_| "state lock poisoned".to_string())?;
-    if slot.is_some() {
-        return Err("tunnel already running".to_string());
+    // Fail before the caller commits any VPN state when this ABI has no engine.
+    hev::validate()?;
+
+    // Only one engine may own hev's process-global lwIP/config state.
+    let previous = {
+        let mut slot = tunnel_slot()
+            .lock()
+            .map_err(|_| "state lock poisoned".to_string())?;
+        slot.take()
+    };
+    if let Some(previous) = previous {
+        logbuf::log("waiting for the previous engine to unwind");
+        if !retire(previous, Duration::from_millis(2500)) {
+            logbuf::log("previous engine was slow to stop");
+        }
     }
 
     let path = config_path.to_string();
-    logbuf::log(format!("starting hev engine (fd {}, config {})", tun_fd, path));
+    logbuf::log(format!(
+        "starting hev engine (fd {}, config {})",
+        tun_fd, path
+    ));
 
+    let done = Arc::new((Mutex::new(false), Condvar::new()));
+    let finished = Arc::clone(&done);
+
+    let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+    ENGINE_ALIVE.store(true, Ordering::SeqCst);
     let handle = thread::Builder::new()
         .name("hev-tunnel".to_string())
-        .spawn(move || match hev::run_blocking(&path, tun_fd) {
-            Ok(()) => logbuf::log("tunnel stopped cleanly"),
-            Err(err) => logbuf::log(format!("tunnel error: {}", err)),
+        .spawn(move || {
+            match hev::run_blocking(&path, tun_fd) {
+                Ok(()) => logbuf::log("tunnel stopped cleanly"),
+                Err(err) => logbuf::log(format!("tunnel error: {}", err)),
+            }
+            if GENERATION.load(Ordering::SeqCst) == generation {
+                ENGINE_ALIVE.store(false, Ordering::SeqCst);
+            }
+            if let Ok(mut guard) = finished.0.lock() {
+                *guard = true;
+                finished.1.notify_all();
+            }
         })
-        .map_err(|err| format!("cannot spawn tunnel thread: {}", err))?;
+        .map_err(|err| {
+            if GENERATION.load(Ordering::SeqCst) == generation {
+                ENGINE_ALIVE.store(false, Ordering::SeqCst);
+            }
+            format!("cannot spawn tunnel thread: {}", err)
+        })?;
 
+    let mut slot = tunnel_slot()
+        .lock()
+        .map_err(|_| "state lock poisoned".to_string())?;
     *slot = Some(Tunnel {
+        generation,
         started: Instant::now(),
         handle: Some(handle),
+        done,
     });
+    drop(slot);
     logbuf::log("tunnel up - tcp is being handed to tor");
     Ok(())
 }
 
 pub fn stop_tunnel() -> Result<(), String> {
-    let mut slot = tunnel_slot()
-        .lock()
-        .map_err(|_| "state lock poisoned".to_string())?;
-    if let Some(mut tunnel) = slot.take() {
+    // Take the tunnel out before waiting: holding the slot lock would stall the
+    // UI's isRunning() poll for as long as teardown takes.
+    let taken = {
+        let mut slot = tunnel_slot()
+            .lock()
+            .map_err(|_| "state lock poisoned".to_string())?;
+        slot.take()
+    };
+    if let Some(tunnel) = taken {
         logbuf::log("stopping tunnel");
-        hev::request_quit();
-        // Joining here would block the JNI thread until lwIP unwinds; do it in
-        // the background and let the caller close the tun fd.
-        if let Some(handle) = tunnel.handle.take() {
-            thread::spawn(move || {
-                let _ = handle.join();
-                logbuf::log("tunnel thread joined");
-            });
+        if !retire(tunnel, Duration::from_millis(2500)) {
+            logbuf::log("engine did not stop in time; releasing the tun anyway");
         }
     }
     Ok(())
@@ -86,6 +178,9 @@ pub fn stop_tunnel() -> Result<(), String> {
 
 /// Uptime in seconds, 0 when idle.
 fn uptime_secs() -> u64 {
+    if !running_inner() {
+        return 0;
+    }
     tunnel_slot()
         .lock()
         .ok()
@@ -257,13 +352,22 @@ mod tests {
     }
 
     #[test]
-    fn start_rejects_missing_engine_gracefully() {
-        // libhev-socks5-tunnel.so is not present on the host test runner; the
-        // failure must surface as a logged error, not a panic or abort.
-        let result = start_tunnel("/nonexistent/config.yml", -1);
-        assert!(result.is_ok(), "thread should start even if dlopen fails later");
-        thread::sleep(Duration::from_millis(50));
-        let _ = stop_tunnel();
+    fn start_fails_loudly_when_engine_is_absent() {
+        // libhev-socks5-tunnel.so is not present on the host test runner. That
+        // must be reported to the caller (so the UI can say so) instead of
+        // pretending the tunnel came up.
+        match start_tunnel("/nonexistent/config.yml", -1) {
+            Err(message) => assert!(message.contains("cannot load"), "got: {}", message),
+            Ok(()) => panic!("starting without the engine must not succeed"),
+        }
+        assert!(!running_inner());
+    }
+
+    #[test]
+    fn repeated_stop_is_harmless() {
+        assert!(stop_tunnel().is_ok());
+        assert!(stop_tunnel().is_ok());
+        assert!(!running_inner());
     }
 
 }

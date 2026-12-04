@@ -31,6 +31,7 @@ public class HeresyService extends Service {
     private static final long BOOTSTRAP_TIMEOUT_MS = 150_000L;
 
     private volatile boolean stopping;
+    private volatile boolean bringingUp;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -58,7 +59,7 @@ public class HeresyService extends Service {
         final String action = intent == null ? ACTION_START : intent.getAction();
 
         if (ACTION_STOP.equals(action)) {
-            startForeground(NOTIFICATION_ID, notification("disconnecting", "tearing down the tunnel"));
+            startForegroundSafely(notification("disconnecting", "tearing down the tunnel"));
             new Thread(new Runnable() {
                 @Override
                 public void run() {
@@ -68,12 +69,21 @@ public class HeresyService extends Service {
             return START_NOT_STICKY;
         }
 
+        if (bringingUp) {
+            // Ignore a second CONNECT while the first bootstrap is in flight.
+            return START_STICKY;
+        }
         stopping = false;
-        startForeground(NOTIFICATION_ID, notification("starting tor", "bootstrapping the bundled daemon"));
+        bringingUp = true;
+        startForegroundSafely(notification("starting tor", "bootstrapping the bundled daemon"));
         new Thread(new Runnable() {
             @Override
             public void run() {
-                bringUp();
+                try {
+                    bringUp();
+                } finally {
+                    bringingUp = false;
+                }
             }
         }, "heresy-start").start();
         return START_STICKY;
@@ -87,7 +97,7 @@ public class HeresyService extends Service {
         long deadline = System.currentTimeMillis() + BOOTSTRAP_TIMEOUT_MS;
         while (!stopping && System.currentTimeMillis() < deadline) {
             port = TorManager.socksPort();
-            if (port > 0) {
+            if (port > 0 && TorManager.isListening(port)) {
                 break;
             }
             sleep(400);
@@ -128,10 +138,13 @@ public class HeresyService extends Service {
         startService(vpn);
 
         sleep(600);
-        if (HeresyVpnService.isActive() || Native.isRunning()) {
+        // Both halves must be real: the tun claimed by the VPN service and the
+        // engine still alive behind it.
+        if (HeresyVpnService.isActive() && Native.isRunning()) {
             notifyStatus("connected", "all tcp is entering tor");
         } else {
             notifyStatus("failed", "vpn did not come up - check the log");
+            tearDown();
         }
     }
 
@@ -148,6 +161,18 @@ public class HeresyService extends Service {
         TorManager.stop(this);
         stopForeground(true);
         stopSelf();
+    }
+
+    /**
+     * Starting a foreground service is not always permitted (Android 12+ throws
+     * when the app is considered background). Never let that crash the app.
+     */
+    private void startForegroundSafely(Notification notification) {
+        try {
+            startForeground(NOTIFICATION_ID, notification);
+        } catch (Throwable error) {
+            Log.w(TAG, "could not enter the foreground", error);
+        }
     }
 
     private void notifyStatus(String title, String text) {

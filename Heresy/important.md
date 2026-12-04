@@ -216,13 +216,31 @@ Verified by CI + static checks (not by a device — none was available):
   intercepted in `udp_recv_handler`, and fake IPs are converted back to
   hostnames by `hev_mapped_dns_lookup` inside `hev_socks5_addr_from_lwip`;
   i.e. the SOCKS5 CONNECT carries a domain name and Tor resolves it.
-* **Tests**: 27 Rust unit tests, 15 Python contract tests, 66 static checks.
+* **Tests**: 16 Rust unit tests, 15 Python contract tests, 77 static checks.
 * **Bugs caught before release** (both would have produced a dead app):
   1. `format!` line continuations flattened the YAML, nesting `socks5`/`mapdns`
      inside `tunnel:` — hev would fall back to `127.0.0.1:1080`. Fixed and pinned
      by `top_level_sections_are_not_nested`.
   2. IPv6 was left un-routed, which lets v6-capable apps bypass Tor entirely.
      `HeresyVpnService` now claims `fc00::1/64` and black-holes `::/0`.
+  3. `isRunning`/`stats` reported the tunnel as up whenever a slot existed, even
+     after the engine died. Liveness is now `ENGINE_ALIVE` + a generation
+     counter, so a late-finishing predecessor cannot mark its successor dead.
+  4. `tunnelStart` returned success even when `libhev-socks5-tunnel.so` could not
+     be loaded (`hev::validate()` now fails first), and a second start could run
+     concurrently with the previous engine, which owns process-global lwIP state
+     (`retire()` now unwinds and joins it first).
+  5. `hev_socks5_tunnel_quit` only sets a global stop flag; issuing it with no
+     engine alive poisons the *next* start, which exits immediately. Quit is now
+     only issued while our engine thread is known alive.
+  6. `HeresyVpnService.onDestroy` left the engine and the tun fd running when the
+     system destroyed the service; teardown is now unconditional and idempotent.
+  7. `TorService.socksPort` keeps its last value after Tor stops, so a reconnect
+     raced against a dead port and reported a tunnel carrying nothing.
+     `TorManager.isListening()` now gates both the bootstrap and the VPN start.
+  8. `HeresyService` could run two bootstraps at once and claimed "connected"
+     if either half (VPN or engine) was up; it now requires both and tears down
+     otherwise.
 
 **Not verified — the honest gap:** the datapath has never run on hardware.
 tun → hev → tor → page load is designed from documented behaviour, not observed.

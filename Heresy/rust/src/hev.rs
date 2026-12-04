@@ -48,6 +48,22 @@ fn symbol(handle: *mut c_void, name: &str) -> Result<*mut c_void, String> {
     }
 }
 
+/// Load the engine and resolve its entry points without running it.
+///
+/// Lets the caller fail fast (and say why) when this ABI has no engine, instead
+/// of reporting a tunnel that never existed.
+pub fn validate() -> Result<(), String> {
+    let name = CString::new(LIB_NAME).map_err(|_| "bad library name".to_string())?;
+    let handle = unsafe { dlopen(name.as_ptr(), RTLD_NOW) };
+    if handle.is_null() {
+        return Err(format!("cannot load {}: {}", LIB_NAME, last_error()));
+    }
+    symbol(handle, "hev_socks5_tunnel_main_from_file")
+        .or_else(|_| symbol(handle, "hev_socks5_tunnel_main"))?;
+    symbol(handle, "hev_socks5_tunnel_quit")?;
+    Ok(())
+}
+
 /// Load the engine and run it until it exits. Blocking; call on a worker thread.
 pub fn run_blocking(config_path: &str, tun_fd: i32) -> Result<(), String> {
     let name = CString::new(LIB_NAME).map_err(|_| "bad library name".to_string())?;
@@ -166,8 +182,17 @@ mod tests {
     }
 
     #[test]
-    fn running_flag_defaults_to_false() {
-        assert!(!is_running() || true); // flag is process-global, just exercise it
+    fn running_flag_is_false_while_idle() {
+        assert!(!is_running(), "no engine has been started in this process");
+    }
+
+    #[test]
+    fn validate_reports_missing_engine() {
+        // On the host runner the .so is absent: the message must name it.
+        match validate() {
+            Err(message) => assert!(message.contains(LIB_NAME), "got: {}", message),
+            Ok(()) => {} // present on an Android build host: also fine
+        }
     }
 
     #[test]

@@ -40,6 +40,7 @@ public class HeresyVpnService extends VpnService {
 
     private ParcelFileDescriptor tun;
     private int socksPort = -1;
+    private boolean tornDown;
 
     public static boolean isActive() {
         return active;
@@ -52,6 +53,9 @@ public class HeresyVpnService extends VpnService {
             tearDown();
             return START_NOT_STICKY;
         }
+        // A fresh START may reuse this instance after a failed attempt: clear
+        // the teardown latch so the next teardown still runs.
+        tornDown = false;
         int port = intent != null ? intent.getIntExtra(EXTRA_SOCKS, -1) : -1;
         if (port <= 0) {
             port = TorManager.socksPort();
@@ -67,6 +71,12 @@ public class HeresyVpnService extends VpnService {
         }
         if (socksPort <= 0) {
             Log.e(TAG, "no tor socks port yet, refusing to establish the tunnel");
+            stopSelf();
+            return;
+        }
+        if (!TorManager.isListening(socksPort)) {
+            // The port was published once but nothing is accepting on it now.
+            Log.e(TAG, "tor is not listening on " + socksPort + ", refusing to tunnel into nothing");
             stopSelf();
             return;
         }
@@ -111,6 +121,10 @@ public class HeresyVpnService extends VpnService {
     }
 
     private void tearDown() {
+        if (tornDown) {
+            return;
+        }
+        tornDown = true;
         active = false;
         try {
             Native.tunnelStop();
@@ -137,7 +151,10 @@ public class HeresyVpnService extends VpnService {
 
     @Override
     public void onDestroy() {
-        active = false;
+        // Being destroyed without an explicit STOP (system reclaim, another VPN
+        // taking over) must still release the engine and the tun descriptor,
+        // otherwise the tunnel keeps running with no owner.
+        tearDown();
         super.onDestroy();
     }
 }

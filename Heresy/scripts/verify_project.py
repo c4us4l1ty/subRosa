@@ -171,6 +171,44 @@ def test_outside_scope() -> None:
         failures.append(f"change outside Heresy/: {path}")
 
 
+def test_lifecycle() -> None:
+    """Invariants that only bite at runtime, so nothing else would catch them."""
+    lib = read(ROOT / "rust/src/lib.rs")
+    hev = read(ROOT / "rust/src/hev.rs")
+    vpn = read(JAVA / "HeresyVpnService.java")
+    tor = read(JAVA / "TorManager.java")
+    svc = read(JAVA / "HeresyService.java")
+
+    # A published SOCKS port outlives the daemon; it must be probed, not trusted.
+    check("isListening" in tor, "TorManager probes the socks port before use")
+    check("TorManager.isListening(port)" in svc, "bootstrap waits for a listening port")
+    check("TorManager.isListening(socksPort)" in vpn, "vpn service refuses a dead socks port")
+
+    # Teardown must release the engine and the tun even without an explicit STOP.
+    check("tearDown()" in vpn.split("onDestroy")[1] if "onDestroy" in vpn else False,
+          "HeresyVpnService.onDestroy tears down the tunnel")
+    check("tornDown" in vpn, "teardown is idempotent")
+
+    # The engine may die on its own; "running" must reflect reality.
+    check("ENGINE_ALIVE" in lib, "lib.rs tracks engine liveness, not just a slot")
+    check("running_inner" in lib and "ENGINE_ALIVE.load" in lib,
+          "isRunning consults the engine liveness flag")
+
+    # A stale quit flag poisons the next start; only quit a live engine.
+    check("fn retire" in lib, "engine retirement is centralised")
+    check("hev::validate()" in lib, "start fails loudly when the engine cannot load")
+    check("pub fn validate" in hev, "hev exposes a load-time validation")
+
+    # Versions must agree or the UI lies about which build is installed.
+    cargo = read(ROOT / "rust/Cargo.toml")
+    m = re.search(r'^version\s*=\s*"([^"]+)"', cargo, re.M)
+    gradle = read(ROOT / "android/app/build.gradle")
+    g = re.search(r"versionName\s+'([^']+)'", gradle)
+    check(bool(m and g and m.group(1) == g.group(1)),
+          "rust and android versions agree (%s vs %s)"
+          % (m.group(1) if m else "?", g.group(1) if g else "?"))
+
+
 def main() -> int:
     test_layout()
     test_java()
@@ -179,6 +217,7 @@ def main() -> int:
     test_native()
     test_ci()
     test_outside_scope()
+    test_lifecycle()
 
     for line in notes:
         print(line)

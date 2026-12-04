@@ -49,6 +49,32 @@ public final class TorManager {
         }
     }
 
+    /**
+     * Whether something is actually listening on the published port.
+     *
+     * {@code TorService.socksPort} is a static that keeps its last value after
+     * the daemon stops, so a reconnect would otherwise race against a dead
+     * port and report a tunnel that carries nothing.
+     */
+    public static boolean isListening(int port) {
+        if (port <= 0 || port > 65535) {
+            return false;
+        }
+        java.net.Socket probe = new java.net.Socket();
+        try {
+            probe.connect(new java.net.InetSocketAddress("127.0.0.1", port), 400);
+            return true;
+        } catch (Exception error) {
+            return false;
+        } finally {
+            try {
+                probe.close();
+            } catch (Exception ignored) {
+                // nothing to do
+            }
+        }
+    }
+
     public static String socksEndpoint() {
         int port = socksPort();
         return port > 0 ? "127.0.0.1:" + port : "";
