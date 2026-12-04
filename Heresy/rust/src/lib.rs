@@ -69,6 +69,22 @@ pub fn start(input: &str) -> Result<(), String> {
     let stats = stats::shared();
     stats.reset();
 
+    // Fail closed: if Tor is not listening, installing the redirect rules would
+    // black-hole every connection on the device. Check before touching netfilter.
+    match std::net::TcpStream::connect_timeout(&cfg.socks, Duration::from_secs(4)) {
+        Ok(probe) => {
+            drop(probe);
+            logbuf::log(format!("tor socks is listening on {}", cfg.socks));
+        }
+        Err(err) => {
+            return Err(format!(
+                "no tor daemon on {} ({}). start Orbot / tor first - nothing was changed",
+                cfg.socks, err
+            ));
+        }
+    }
+
+    logbuf::log("requesting root - accept the su prompt if it appears");
     if !iptables::have_root() {
         return Err("root required: grant su access to Heresy and retry".to_string());
     }

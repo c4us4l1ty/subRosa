@@ -116,6 +116,18 @@ fn handle(client: TcpStream, peer: SocketAddr, socks_addr: SocketAddr, stats: Ar
             return;
         }
     };
+    // Safety net: without a DNAT the kernel simply reports the socket's own
+    // destination, so a direct connection to the bridge port would loop. The
+    // ruleset already RETURNs loopback, this is defence in depth.
+    if dst.port() == 0 || dst.ip().is_loopback() {
+        stats.tcp_failed.fetch_add(1, Ordering::Relaxed);
+        logbuf::log(format!(
+            "tcp: refusing loopback destination {} (direct hit on the bridge?)",
+            dst
+        ));
+        return;
+    }
+
     match socks::connect(socks_addr, &Target::Ip(dst), Duration::from_secs(20)) {
         Ok(upstream) => {
             logbuf::log(format!("tcp {} -> {}", peer.ip(), dst));
@@ -133,16 +145,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn original_dst_is_none_without_netfilter() {
-        // A plain loopback connection was never REDIRECTed, so the kernel has no
-        // stored destination; this must degrade to `None`, not to garbage.
+    fn original_dst_without_netfilter_reports_own_destination() {
+        // Documented kernel behaviour: when no DNAT happened, SO_ORIGINAL_DST
+        // returns the socket's current destination instead of failing. That is
+        // exactly why `handle` refuses loopback destinations.
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
         let server = thread::spawn(move || {
             let _ = listener.accept();
         });
         let stream = TcpStream::connect(addr).unwrap();
-        assert!(original_dst(stream.as_raw_fd()).is_none());
+        let dst = original_dst(stream.as_raw_fd());
+        assert_eq!(dst, Some(addr), "expected the bridge's own address back");
+        assert!(dst.unwrap().ip().is_loopback());
         drop(stream);
         server.join().unwrap();
     }
