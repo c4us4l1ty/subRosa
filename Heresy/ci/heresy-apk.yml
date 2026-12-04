@@ -2,7 +2,9 @@ name: heresy-apk
 
 on:
   push:
-    branches: ['arena/**']
+    # main is included so the merged result stays build-verified and keeps
+    # publishing dist/Heresy.apk; arena/** is where the work happens.
+    branches: [main, 'arena/**']
     paths:
       # Source only: documentation and published artifacts must not trigger a
       # rebuild. (CI's own commits use GITHUB_TOKEN and never trigger runs.)
@@ -10,6 +12,7 @@ on:
       - 'Heresy/android/**'
       - 'Heresy/scripts/**'
       - 'Heresy/ci/**'
+      - 'Heresy/tests/**'
       - '.github/workflows/heresy-apk.yml'
   workflow_dispatch:
 
