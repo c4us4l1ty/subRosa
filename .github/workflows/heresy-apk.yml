@@ -4,7 +4,12 @@ on:
   push:
     branches: ['arena/**']
     paths:
-      - 'Heresy/**'
+      # Source only: documentation and published artifacts must not trigger a
+      # rebuild. (CI's own commits use GITHUB_TOKEN and never trigger runs.)
+      - 'Heresy/rust/**'
+      - 'Heresy/android/**'
+      - 'Heresy/scripts/**'
+      - 'Heresy/ci/**'
       - '.github/workflows/heresy-apk.yml'
   workflow_dispatch:
 

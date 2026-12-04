@@ -112,8 +112,9 @@ this, so run it before pushing.
 
 ### 4.1 CI is the compiler (primary path)
 
-`.github/workflows/heresy-apk.yml` runs on any `Heresy/**` change on an
-`arena/**` branch, or via `workflow_dispatch`. It:
+`.github/workflows/heresy-apk.yml` runs when Rust/Android/script/CI sources
+change on an `arena/**` branch (documentation and `dist/` are excluded from the
+trigger), or via `workflow_dispatch`. It:
 
 1. installs JDK 17, Rust stable + the three Android targets, Gradle 8.7;
 2. runs `cargo test` on the host (logic must be green before cross builds);
@@ -210,11 +211,34 @@ python3 -m unittest discover -s Heresy/tests # logic golden values
 
 ## 8. Current status
 
-* Compiles in CI for three ABIs; APK published to `Heresy/dist/Heresy.apk`.
-* Verified: config parsing, SOCKS5 framing, DNS framing, rule generation, log ring.
-* **Not** verified in this environment: runtime behaviour on a real handset.
-  No emulator or device was available. First install should be treated as a test:
-  confirm `TEST TOR` works, then browse over HTTP, then check DNS.
+Snapshot: 2026-12-04, branch `arena/73adbbe4-subrosa`, APK built by CI (run
+green) and published to `Heresy/dist/Heresy.apk`
+(`sha256 39468dfb1d3d33b0628dcb8af41dfb1dbd9f5e0af3ce7378cc4bccdfc50392f2`,
+1.3 MB, debug-signed v2, `minSdk 26` / `targetSdk 33`).
+
+Verified so far:
+
+* **Build**: `cargo test` + three Android cross builds + `gradle assembleDebug`
+  all green in CI (Ubuntu, NDK 27.3, Gradle 8.7, JDK 17).
+* **APK contents**: `lib/{arm64-v8a,armeabi-v7a,x86_64}/libheresy.so`, correct ELF
+  machine types, `classes.dex`, v2 signature present.
+* **JNI wiring**: all nine `Java_dev_heresy_app_Native_*` symbols are exported
+  from the shipped `.so` and match `Native.java` one for one.
+* **Logic**: 24 Rust unit tests (config parsing, port/collision validation, SOCKS5
+  request framing, DNS length framing, rule generation, chain-scoped cleanup,
+  log ring, stats JSON) plus loopback integration tests that drive the real
+  SOCKS5 client and DNS bridge against fake servers over sockets.
+* **Static contract**: `scripts/verify_project.py` (95 checks) proves JNI names,
+  package/namespace, ABI lists, config-key parity between `Prefs.java` and
+  `Config::parse`, workflow copies and `.gitignore` all agree.
+* **Bug found by CI and fixed**: `SO_ORIGINAL_DST` on a non-DNATed socket returns
+  the socket's own destination, so a direct hit on the bridge port would have
+  looped forever. `handle()` now refuses loopback destinations.
+
+**Not** verified here: behaviour on real hardware. No emulator or device was
+available, so treat the first install as a test: start Tor, confirm `TEST TOR`,
+load an HTTP page, then check DNS. Expect to tune the bridge ports if the ROM
+already uses 9040/9041.
 * Known gaps (honest list): no bundled Tor, no kill switch across reboot, no
   automatic rule recovery after `su` revocation, IPv6 exclusion is coarse
   (`REJECT` except loopback/excluded UIDs), debug signing, no nftables-only
