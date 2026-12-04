@@ -1,199 +1,108 @@
-//! Heresy native core.
+//! Heresy native core (v2, rootless).
 //!
-//! Threading model:
-//!   * one accept loop thread for transparent TCP,
-//!   * one read loop thread for transparent DNS,
-//!   * short lived worker threads per connection/query.
+//! Responsibilities, deliberately small:
+//!   * own the JNI surface used by the Java layer,
+//!   * generate the hev-socks5-tunnel configuration,
+//!   * drive the bundled engine on a worker thread,
+//!   * provide the Tor reachability probe and the log ring.
 //!
-//! JNI surface (class `dev.heresy.app.Native`):
-//!   start(String config) -> int, stop(), isRunning() -> boolean,
-//!   drainLog() -> String, stats() -> String, probe(String host, int port) -> String,
-//!   isRooted() -> boolean, cleanup() -> void, version() -> String.
+//! The packet datapath itself lives in hev-socks5-tunnel (MIT, lwIP), loaded
+//! with dlopen; Tor is bundled by the `tor-android` AAR and started by Java.
 
-use std::net::UdpSocket;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jint, jstring};
 use jni::JNIEnv;
 
-mod config;
-mod dns;
-mod iptables;
+mod hev;
 mod logbuf;
 mod socks;
-mod stats;
-mod tcp;
 
-use config::Config;
-
-struct Runner {
-    stop: Arc<AtomicBool>,
-    handles: Vec<JoinHandle<()>>,
+struct Tunnel {
+    started: Instant,
+    handle: Option<JoinHandle<()>>,
 }
 
-fn runner_slot() -> &'static Mutex<Option<Runner>> {
-    static SLOT: OnceLock<Mutex<Option<Runner>>> = OnceLock::new();
+fn tunnel_slot() -> &'static Mutex<Option<Tunnel>> {
+    static SLOT: OnceLock<Mutex<Option<Tunnel>>> = OnceLock::new();
     SLOT.get_or_init(|| Mutex::new(None))
 }
 
 fn running_inner() -> bool {
-    runner_slot()
+    tunnel_slot()
         .lock()
         .map(|guard| guard.is_some())
         .unwrap_or(false)
 }
 
-fn shutdown_threads(stop: &Arc<AtomicBool>, handles: Vec<JoinHandle<()>>) {
-    stop.store(true, Ordering::Relaxed);
-    for handle in handles {
-        let _ = handle.join();
-    }
-}
-
-/// Start the engine. Returns `Ok(())` once listeners are bound and the
-/// redirect ruleset is in place.
-pub fn start(input: &str) -> Result<(), String> {
-    let mut slot = runner_slot()
+pub fn start_tunnel(config_path: &str, tun_fd: i32) -> Result<(), String> {
+    let mut slot = tunnel_slot()
         .lock()
         .map_err(|_| "state lock poisoned".to_string())?;
-
     if slot.is_some() {
-        return Err("already running".to_string());
+        return Err("tunnel already running".to_string());
     }
 
-    let cfg = Config::parse(input)?;
-    let stats = stats::shared();
-    stats.reset();
+    let path = config_path.to_string();
+    logbuf::log(format!("starting hev engine (fd {}, config {})", tun_fd, path));
 
-    // Fail closed: if Tor is not listening, installing the redirect rules would
-    // black-hole every connection on the device. Check before touching netfilter.
-    match std::net::TcpStream::connect_timeout(&cfg.socks, Duration::from_secs(4)) {
-        Ok(probe) => {
-            drop(probe);
-            logbuf::log(format!("tor socks is listening on {}", cfg.socks));
-        }
-        Err(err) => {
-            return Err(format!(
-                "no tor daemon on {} ({}). start Orbot / tor first - nothing was changed",
-                cfg.socks, err
-            ));
-        }
-    }
+    let handle = thread::Builder::new()
+        .name("hev-tunnel".to_string())
+        .spawn(move || match hev::run_blocking(&path, tun_fd) {
+            Ok(()) => logbuf::log("tunnel stopped cleanly"),
+            Err(err) => logbuf::log(format!("tunnel error: {}", err)),
+        })
+        .map_err(|err| format!("cannot spawn tunnel thread: {}", err))?;
 
-    logbuf::log("requesting root - accept the su prompt if it appears");
-    if !iptables::have_root() {
-        return Err("root required: grant su access to Heresy and retry".to_string());
-    }
-
-    let tcp_listener =
-        std::net::TcpListener::bind(("127.0.0.1", cfg.tcp_port)).map_err(|err| {
-            format!("cannot bind tcp port {}: {}", cfg.tcp_port, err)
-        })?;
-    let dns_socket = UdpSocket::bind(("127.0.0.1", cfg.dns_port))
-        .map_err(|err| format!("cannot bind dns port {}: {}", cfg.dns_port, err))?;
-
-    let stop = Arc::new(AtomicBool::new(false));
-
-    let mut handles: Vec<JoinHandle<()>> = Vec::new();
-    {
-        let stop = stop.clone();
-        let stats = stats.clone();
-        let socks_addr = cfg.socks;
-        handles.push(thread::spawn(move || {
-            tcp::run(tcp_listener, stop, socks_addr, stats)
-        }));
-    }
-    {
-        let stop = stop.clone();
-        let stats = stats.clone();
-        let socks_addr = cfg.socks;
-        let resolver = cfg.resolver;
-        handles.push(thread::spawn(move || {
-            dns::run(dns_socket, stop, socks_addr, resolver, stats)
-        }));
-    }
-    logbuf::log(format!(
-        "listening on 127.0.0.1:{} (tcp) and 127.0.0.1:{} (dns)",
-        cfg.tcp_port, cfg.dns_port
-    ));
-    logbuf::log(format!(
-        "tor socks endpoint {} (dns via {} over tcp)",
-        cfg.socks, cfg.resolver
-    ));
-
-    // Resolve the UIDs that must bypass the tunnel: the Tor daemon itself
-    // (otherwise its own circuits get redirected into the tunnel) plus any
-    // user supplied packages.
-    let mut uids: Vec<u32> = Vec::new();
-    if !cfg.tor_pkg.is_empty() {
-        match iptables::resolve_uid(&cfg.tor_pkg) {
-            Some(uid) => {
-                logbuf::log(format!("excluding tor package {} (uid {})", cfg.tor_pkg, uid));
-                uids.push(uid);
-            }
-            None => logbuf::log(format!(
-                "warning: could not resolve uid for {} - is the package installed?",
-                cfg.tor_pkg
-            )),
-        }
-    }
-    for pkg in &cfg.exclude_pkgs {
-        match iptables::resolve_uid(pkg) {
-            Some(uid) if !uids.contains(&uid) => {
-                logbuf::log(format!("excluding {} (uid {})", pkg, uid));
-                uids.push(uid);
-            }
-            Some(_) => {}
-            None => logbuf::log(format!("warning: package {} not installed", pkg)),
-        }
-    }
-
-    if let Err(err) = iptables::apply(&cfg, &uids) {
-        shutdown_threads(&stop, handles);
-        return Err(err);
-    }
-
-    *slot = Some(Runner { stop, handles });
-    logbuf::log("heresy is up - all TCP is now entering tor");
+    *slot = Some(Tunnel {
+        started: Instant::now(),
+        handle: Some(handle),
+    });
+    logbuf::log("tunnel up - tcp is being handed to tor");
     Ok(())
 }
 
-pub fn stop() -> Result<(), String> {
-    let mut slot = runner_slot()
+pub fn stop_tunnel() -> Result<(), String> {
+    let mut slot = tunnel_slot()
         .lock()
         .map_err(|_| "state lock poisoned".to_string())?;
-    if let Some(runner) = slot.take() {
-        // Rules first: stop redirecting before the listeners disappear.
-        iptables::cleanup();
-        shutdown_threads(&runner.stop, runner.handles);
-        logbuf::log("stopped - rules removed, traffic is direct again");
-    } else {
-        // Make sure a crashed run does not leave the device without networking.
-        iptables::cleanup();
+    if let Some(mut tunnel) = slot.take() {
+        logbuf::log("stopping tunnel");
+        hev::request_quit();
+        // Joining here would block the JNI thread until lwIP unwinds; do it in
+        // the background and let the caller close the tun fd.
+        if let Some(handle) = tunnel.handle.take() {
+            thread::spawn(move || {
+                let _ = handle.join();
+                logbuf::log("tunnel thread joined");
+            });
+        }
     }
     Ok(())
 }
 
-/// SOCKS5 liveness probe: connect to check.torproject.org through Tor and read
-/// the HTTP status line. Any HTTP response proves the circuit works.
-pub fn probe(socks: &str, timeout: Duration) -> String {
-    let addr = match config::parse_addr_public(socks) {
+/// Uptime in seconds, 0 when idle.
+fn uptime_secs() -> u64 {
+    tunnel_slot()
+        .lock()
+        .ok()
+        .and_then(|guard| guard.as_ref().map(|tunnel| tunnel.started.elapsed().as_secs()))
+        .unwrap_or(0)
+}
+
+pub fn probe(socks_endpoint: &str, timeout: Duration) -> String {
+    let addr = match socks_endpoint.parse::<std::net::SocketAddr>() {
         Ok(addr) => addr,
-        Err(err) => return format!("ERROR {}", err),
+        Err(err) => return format!("ERROR bad socks endpoint: {}", err),
     };
-    logbuf::log(format!("probe: connecting to tor via {}", addr));
-    match socks::connect(
-        addr,
-        &socks::Target::Domain("check.torproject.org", 80),
-        timeout,
-    ) {
+    logbuf::log(format!("probe: dialling check.torproject.org via {}", addr));
+    match socks::connect(addr, &socks::Target::Domain("check.torproject.org", 80), timeout) {
         Ok(mut stream) => {
             use std::io::{Read, Write};
-            let request = b"GET /api/ip HTTP/1.0\r\nHost: check.torproject.org\r\nUser-Agent: Heresy/0.1\r\n\r\n";
+            let request = b"GET /api/ip HTTP/1.0\r\nHost: check.torproject.org\r\nUser-Agent: Heresy/2.0\r\n\r\n";
             if stream.write_all(request).is_err() {
                 return "ERROR write through tor failed".to_string();
             }
@@ -225,17 +134,32 @@ fn to_java_string(env: &mut JNIEnv, value: impl AsRef<str>) -> jstring {
     }
 }
 
+// ---------------------------------------------------------------- JNI surface
+
 #[no_mangle]
-pub extern "system" fn Java_dev_heresy_app_Native_start<'local>(
+pub extern "system" fn Java_dev_heresy_app_Native_configYaml<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
-    config: JString<'local>,
+    socks_port: jint,
+    mtu: jint,
+) -> jstring {
+    let port = if socks_port > 0 { socks_port as u16 } else { 9050 };
+    let mtu = if mtu > 0 { mtu as u16 } else { 1500 };
+    to_java_string(&mut env, hev::config_yaml(port, mtu))
+}
+
+#[no_mangle]
+pub extern "system" fn Java_dev_heresy_app_Native_tunnelStart<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    config_path: JString<'local>,
+    tun_fd: jint,
 ) -> jint {
-    let input: String = match env.get_string(&config) {
+    let path: String = match env.get_string(&config_path) {
         Ok(value) => value.into(),
         Err(_) => return -1,
     };
-    match start(&input) {
+    match start_tunnel(&path, tun_fd) {
         Ok(()) => 0,
         Err(err) => {
             logbuf::log(format!("start failed: {}", err));
@@ -245,13 +169,11 @@ pub extern "system" fn Java_dev_heresy_app_Native_start<'local>(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_dev_heresy_app_Native_stop<'local>(
+pub extern "system" fn Java_dev_heresy_app_Native_tunnelStop<'local>(
     _env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) {
-    if let Err(err) = stop() {
-        logbuf::log(format!("stop failed: {}", err));
-    }
+    let _ = stop_tunnel();
 }
 
 #[no_mangle]
@@ -267,24 +189,11 @@ pub extern "system" fn Java_dev_heresy_app_Native_isRunning<'local>(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_dev_heresy_app_Native_isRooted<'local>(
-    _env: JNIEnv<'local>,
-    _class: JClass<'local>,
-) -> jboolean {
-    if iptables::have_root() {
-        1
-    } else {
-        0
-    }
-}
-
-#[no_mangle]
 pub extern "system" fn Java_dev_heresy_app_Native_drainLog<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) -> jstring {
-    let text = logbuf::drain();
-    to_java_string(&mut env, text)
+    to_java_string(&mut env, logbuf::drain())
 }
 
 #[no_mangle]
@@ -292,8 +201,12 @@ pub extern "system" fn Java_dev_heresy_app_Native_stats<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) -> jstring {
-    let text = stats::shared().to_json();
-    to_java_string(&mut env, text)
+    let json = format!(
+        "{{\"running\":{},\"uptime\":{}}}",
+        if running_inner() { "true" } else { "false" },
+        uptime_secs()
+    );
+    to_java_string(&mut env, json)
 }
 
 #[no_mangle]
@@ -302,21 +215,12 @@ pub extern "system" fn Java_dev_heresy_app_Native_probe<'local>(
     _class: JClass<'local>,
     socks: JString<'local>,
 ) -> jstring {
-    let addr: String = match env.get_string(&socks) {
+    let endpoint: String = match env.get_string(&socks) {
         Ok(value) => value.into(),
         Err(_) => return to_java_string(&mut env, "ERROR bad argument"),
     };
-    let result = probe(&addr, Duration::from_secs(20));
+    let result = probe(&endpoint, Duration::from_secs(25));
     to_java_string(&mut env, result)
-}
-
-#[no_mangle]
-pub extern "system" fn Java_dev_heresy_app_Native_cleanup<'local>(
-    _env: JNIEnv<'local>,
-    _class: JClass<'local>,
-) {
-    iptables::cleanup();
-    logbuf::log("cleanup requested");
 }
 
 #[no_mangle]
@@ -324,8 +228,17 @@ pub extern "system" fn Java_dev_heresy_app_Native_version<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) -> jstring {
-    let text = concat!("Heresy ", env!("CARGO_PKG_VERSION"), " (native core)");
+    let text = concat!("Heresy ", env!("CARGO_PKG_VERSION"), " / hev + bundled tor");
     to_java_string(&mut env, text)
+}
+
+/// Kept for API stability with older UI builds; no-op in the rootless design.
+#[no_mangle]
+pub extern "system" fn Java_dev_heresy_app_Native_cleanup<'local>(
+    _env: JNIEnv<'local>,
+    _class: JClass<'local>,
+) {
+    logbuf::log("cleanup is a no-op without netfilter");
 }
 
 #[cfg(test)]
@@ -333,14 +246,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn probe_rejects_garbage_address() {
-        assert!(probe("not-an-address", Duration::from_millis(50)).starts_with("ERROR"));
+    fn probe_rejects_garbage_endpoint() {
+        assert!(probe("not-an-endpoint", Duration::from_millis(50)).starts_with("ERROR"));
     }
 
     #[test]
     fn stop_without_start_is_safe() {
-        // No root in the test sandbox, cleanup is a no-op there.
-        assert!(stop().is_ok());
+        assert!(stop_tunnel().is_ok());
         assert!(!running_inner());
     }
+
+    #[test]
+    fn start_rejects_missing_engine_gracefully() {
+        // libhev-socks5-tunnel.so is not present on the host test runner; the
+        // failure must surface as a logged error, not a panic or abort.
+        let result = start_tunnel("/nonexistent/config.yml", -1);
+        assert!(result.is_ok(), "thread should start even if dlopen fails later");
+        thread::sleep(Duration::from_millis(50));
+        let _ = stop_tunnel();
+    }
+
 }

@@ -1,27 +1,21 @@
 package dev.heresy.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -32,9 +26,10 @@ import org.json.JSONObject;
 import java.util.Locale;
 
 /**
- * Single screen: status, one big toggle, a Tor probe, and a log tail.
- * Built programmatically on purpose - no XML layouts and no AndroidX, which
- * keeps the APK small and the build dependency-free.
+ * One screen: status, one big CONNECT toggle, a Tor probe, a reset, and the log.
+ *
+ * Flow: CONNECT -> VPN consent (once) -> HeresyService boots bundled Tor ->
+ * HeresyVpnService establishes the TUN -> hev maps it to SOCKS -> Tor.
  */
 public class MainActivity extends Activity {
 
@@ -45,8 +40,9 @@ public class MainActivity extends Activity {
     private static final int ACCENT = 0xFFC8263B;
     private static final int OK_GREEN = 0xFF43D17C;
 
-    private static final int POLL_MS = 900;
+    private static final int POLL_MS = 800;
     private static final int LOG_LIMIT = 12000;
+    private static final int REQUEST_VPN = 0x1001;
 
     private TextView statusText;
     private TextView statsText;
@@ -56,7 +52,7 @@ public class MainActivity extends Activity {
     private ScrollView logScroll;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean starting;
+    private boolean busy;
 
     private final Runnable poller = new Runnable() {
         @Override
@@ -114,27 +110,24 @@ public class MainActivity extends Activity {
         title.setLetterSpacing(0.22f);
         root.addView(title);
 
-        TextView subtitle = label("transparent tor proxy  ·  root + tor daemon required", 12f, DIM, false);
-        subtitle.setLetterSpacing(0.02f);
+        TextView subtitle = label("rootless tor  ·  tor is bundled, nothing to install", 12f, DIM, false);
         root.addView(subtitle, marginTop(dp(6)));
 
         LinearLayout statusRow = new LinearLayout(this);
         statusRow.setOrientation(LinearLayout.HORIZONTAL);
         statusRow.setGravity(Gravity.CENTER_VERTICAL);
         statusRow.setPadding(0, dp(26), 0, 0);
-
-        statusText = label("STOPPED", 20f, DIM, true);
+        statusText = label("OFF", 20f, DIM, true);
         statusText.setLetterSpacing(0.12f);
         statusRow.addView(statusText);
-
         root.addView(statusRow);
 
-        statsText = label("tcp 0   dns 0", 11f, DIM, true);
+        statsText = label("", 11f, DIM, true);
         statsText.setPadding(0, dp(8), 0, 0);
         root.addView(statsText);
 
         toggle = new Button(this);
-        toggle.setText("ENABLE");
+        toggle.setText("CONNECT");
         toggle.setTextSize(18f);
         toggle.setTextColor(Color.WHITE);
         toggle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -148,14 +141,6 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View view) {
                 onToggle();
-            }
-        });
-        toggle.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View view) {
-                Native.cleanup();
-                Toast.makeText(MainActivity.this, "flushed leftover rules", Toast.LENGTH_SHORT).show();
-                return true;
             }
         });
 
@@ -173,12 +158,12 @@ public class MainActivity extends Activity {
         probe.setBackgroundTintList(ColorStateList.valueOf(PANEL));
         actions.addView(probe, weight());
 
-        Button settings = new Button(this);
-        settings.setText("SETTINGS");
-        settings.setTextSize(13f);
-        settings.setTextColor(TEXT);
-        settings.setBackgroundTintList(ColorStateList.valueOf(PANEL));
-        actions.addView(settings, weight());
+        Button reset = new Button(this);
+        reset.setText("RESET");
+        reset.setTextSize(13f);
+        reset.setTextColor(TEXT);
+        reset.setBackgroundTintList(ColorStateList.valueOf(PANEL));
+        actions.addView(reset, weight());
 
         probe.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -186,10 +171,10 @@ public class MainActivity extends Activity {
                 onProbe();
             }
         });
-        settings.setOnClickListener(new View.OnClickListener() {
+        reset.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                openSettings();
+                onReset();
             }
         });
 
@@ -234,30 +219,75 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- actions
 
+    private boolean isUp() {
+        return HeresyVpnService.isActive() || Native.isRunning();
+    }
+
     private void onToggle() {
-        if (starting) {
+        if (busy) {
             return;
         }
-        starting = true;
-        boolean running = Native.isRunning();
-        Intent intent = new Intent(this, HeresyService.class);
-        intent.setAction(running ? HeresyService.ACTION_STOP : HeresyService.ACTION_START);
-        if (running) {
-            startService(intent);
-        } else {
-            startForegroundService(intent);
+        if (isUp()) {
+            disconnect();
+            return;
         }
+        // VPN consent is asked once by the system and remembered.
+        Intent prepare = VpnService.prepare(this);
+        if (prepare != null) {
+            startActivityForResult(prepare, REQUEST_VPN);
+        } else {
+            connect();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_VPN) {
+            if (resultCode == RESULT_OK) {
+                connect();
+            } else {
+                Toast.makeText(this, "vpn permission is required", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private void connect() {
+        busy = true;
+        appendLog("[ui] connect requested");
+        Intent intent = new Intent(this, HeresyService.class);
+        intent.setAction(HeresyService.ACTION_START);
+        startForegroundService(intent);
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                starting = false;
+                busy = false;
                 refresh();
             }
-        }, 1200);
+        }, 1500);
+    }
+
+    private void disconnect() {
+        busy = true;
+        appendLog("[ui] disconnect requested");
+        Intent intent = new Intent(this, HeresyService.class);
+        intent.setAction(HeresyService.ACTION_STOP);
+        startService(intent);
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                busy = false;
+                refresh();
+            }
+        }, 1500);
     }
 
     private void onProbe() {
-        final String endpoint = Prefs.socks(this);
+        final String endpoint = TorManager.socksEndpoint();
+        if (endpoint.isEmpty()) {
+            Toast.makeText(this, "tor is not running yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
         Toast.makeText(this, "probing " + endpoint + " …", Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             @Override
@@ -274,94 +304,43 @@ public class MainActivity extends Activity {
         }, "heresy-probe").start();
     }
 
-    private void openSettings() {
-        final SharedPreferences prefs = Prefs.get(this);
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(20), dp(12), dp(20), dp(4));
-
-        EditText socks = field("tor socks  host:port", Prefs.socks(this));
-        EditText tcpPort = field("transparent tcp port", Prefs.tcpPort(this));
-        EditText dnsPort = field("transparent dns port", Prefs.dnsPort(this));
-        EditText resolver = field("dns resolver  ip[:port]", Prefs.resolver(this));
-        EditText torPkg = field("tor app package", Prefs.torPackage(this));
-        EditText exclude = field("extra excluded packages (comma)", Prefs.excludePackages(this));
-
-        box.addView(socks);
-        box.addView(tcpPort);
-        box.addView(dnsPort);
-        box.addView(resolver);
-        box.addView(torPkg);
-        box.addView(exclude);
-
-        final CheckBox udp = checkbox("drop non-DNS UDP (prevents leaks)", Prefs.blockUdp(this));
-        final CheckBox ipv6 = checkbox("block IPv6 egress (prevents leaks)", Prefs.blockIpv6(this));
-        final CheckBox local = checkbox("keep LAN/private ranges direct", Prefs.excludePrivate(this));
-        box.addView(udp);
-        box.addView(ipv6);
-        box.addView(local);
-
-        box.addView(label("changes apply on the next start", 11f, DIM, false));
-
-        ScrollView wrapper = new ScrollView(this);
-        wrapper.addView(box);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Settings")
-                .setView(wrapper)
-                .setPositiveButton("SAVE", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        SharedPreferences.Editor editor = prefs.edit();
-                        editor.putString(Prefs.KEY_SOCKS, socks.getText().toString().trim());
-                        editor.putString(Prefs.KEY_TCP_PORT, tcpPort.getText().toString().trim());
-                        editor.putString(Prefs.KEY_DNS_PORT, dnsPort.getText().toString().trim());
-                        editor.putString(Prefs.KEY_RESOLVER, resolver.getText().toString().trim());
-                        editor.putString(Prefs.KEY_TOR_PKG, torPkg.getText().toString().trim());
-                        editor.putString(Prefs.KEY_EXCLUDE_PKGS, exclude.getText().toString().trim());
-                        editor.putBoolean(Prefs.KEY_BLOCK_UDP, udp.isChecked());
-                        editor.putBoolean(Prefs.KEY_BLOCK_IPV6, ipv6.isChecked());
-                        editor.putBoolean(Prefs.KEY_EXCLUDE_PRIVATE, local.isChecked());
-                        editor.apply();
-                        Toast.makeText(MainActivity.this, "saved", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("CANCEL", null)
-                .show();
-    }
-
-    private EditText field(String hint, String value) {
-        EditText edit = new EditText(this);
-        edit.setHint(hint);
-        edit.setText(value);
-        edit.setTextColor(TEXT);
-        edit.setHintTextColor(DIM);
-        edit.setTextSize(13f);
-        edit.setSingleLine(true);
-        edit.setInputType(InputType.TYPE_CLASS_TEXT);
-        edit.setPadding(0, dp(10), 0, dp(10));
-        return edit;
-    }
-
-    private CheckBox checkbox(String text, boolean checked) {
-        CheckBox box = new CheckBox(this);
-        box.setText(text);
-        box.setTextColor(TEXT);
-        box.setTextSize(13f);
-        box.setChecked(checked);
-        box.setPadding(0, dp(6), 0, dp(6));
-        return box;
+    private void onReset() {
+        appendLog("[ui] reset - stopping everything");
+        Intent intent = new Intent(this, HeresyService.class);
+        intent.setAction(HeresyService.ACTION_STOP);
+        startService(intent);
+        Native.tunnelStop();
+        TorManager.stop(this);
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                refresh();
+            }
+        }, 1200);
     }
 
     // ---------------------------------------------------------------- refresh
 
     private void refresh() {
-        boolean running = Native.isRunning();
-        statusText.setText(running ? "RUNNING" : "STOPPED");
-        statusText.setTextColor(running ? OK_GREEN : DIM);
-        toggle.setText(running ? "DISABLE" : "ENABLE");
-        toggle.setBackgroundTintList(ColorStateList.valueOf(running ? 0xFF2A2A2E : ACCENT));
+        boolean up = isUp();
+        boolean torReady = TorManager.socksPort() > 0;
+
+        if (up) {
+            statusText.setText("CONNECTED");
+            statusText.setTextColor(OK_GREEN);
+            toggle.setText("DISCONNECT");
+            toggle.setBackgroundTintList(ColorStateList.valueOf(0xFF2A2A2E));
+        } else if (torReady) {
+            statusText.setText("TOR READY");
+            statusText.setTextColor(0xFFD8B25A);
+            toggle.setText("CONNECT");
+            toggle.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
+        } else {
+            statusText.setText("OFF");
+            statusText.setTextColor(DIM);
+            toggle.setText("CONNECT");
+            toggle.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
+        }
 
         String log = Native.drainLog();
         if (log != null && !log.isEmpty()) {
@@ -370,7 +349,7 @@ public class MainActivity extends Activity {
 
         String stats = Native.stats();
         if (stats != null) {
-            statsText.setText(describe(stats));
+            statsText.setText(describe(stats, torReady));
         }
         if (versionText.getText().length() == 0) {
             versionText.setText(Native.version());
@@ -395,30 +374,24 @@ public class MainActivity extends Activity {
         });
     }
 
-    private String describe(String json) {
+    private String describe(String json, boolean torReady) {
         try {
             JSONObject object = new JSONObject(json);
-            return String.format(Locale.US,
-                    "tcp %d  fail %d   dns %d  fail %d%nup %s   down %s",
-                    object.optLong("tcp"),
-                    object.optLong("tcp_failed"),
-                    object.optLong("dns"),
-                    object.optLong("dns_failed"),
-                    human(object.optLong("up")),
-                    human(object.optLong("down")));
+            long uptime = object.optLong("uptime");
+            String tor = torReady
+                    ? "tor 127.0.0.1:" + TorManager.socksPort()
+                    : "tor offline";
+            return String.format(Locale.US, "%s%nuptime %s", tor, duration(uptime));
         } catch (Exception ignored) {
             return json;
         }
     }
 
-    private String human(long bytes) {
-        if (bytes < 1024) {
-            return bytes + " B";
+    private String duration(long seconds) {
+        if (seconds < 60) {
+            return seconds + "s";
         }
-        if (bytes < 1024 * 1024) {
-            return String.format(Locale.US, "%.1f KiB", bytes / 1024.0);
-        }
-        return String.format(Locale.US, "%.1f MiB", bytes / (1024.0 * 1024.0));
+        return String.format(Locale.US, "%dm %02ds", seconds / 60, seconds % 60);
     }
 
     private void askForNotificationPermission() {

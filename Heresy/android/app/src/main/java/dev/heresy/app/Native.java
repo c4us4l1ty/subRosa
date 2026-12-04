@@ -1,8 +1,7 @@
 package dev.heresy.app;
 
 /**
- * Thin JNI facade over the Rust core (libheresy.so).
- * Implementations live in Heresy/rust/src/lib.rs.
+ * JNI facade over the Rust core (libheresy.so), implemented in Heresy/rust/src/lib.rs.
  */
 public final class Native {
 
@@ -13,26 +12,26 @@ public final class Native {
     private Native() {
     }
 
-    /** Start the proxy. Returns 0 on success, negative on failure. */
-    public static native int start(String config);
+    /** hev-socks5-tunnel config pointing at Tor's SOCKS port, with mapdns. */
+    public static native String configYaml(int socksPort, int mtu);
 
-    /** Remove redirect rules and stop the listeners. Safe to call twice. */
-    public static native void stop();
+    /** Run the tunnel against the VpnService file descriptor. 0 = ok. */
+    public static native int tunnelStart(String configPath, int tunFd);
+
+    public static native void tunnelStop();
 
     public static native boolean isRunning();
 
-    public static native boolean isRooted();
-
-    /** Pending log lines, newest last. Destructive read. */
+    /** Pending log lines, oldest first. Destructive read. */
     public static native String drainLog();
 
-    /** JSON counters: {"tcp":n,"tcp_failed":n,"dns":n,"dns_failed":n,"up":n,"down":n} */
+    /** JSON: {"running":bool,"uptime":seconds} */
     public static native String stats();
 
-    /** SOCKS5 probe through Tor. Returns "OK ..." or "ERROR ...". */
+    /** SOCKS5 probe through Tor ("OK ..." / "ERROR ..."). */
     public static native String probe(String socksEndpoint);
 
-    /** Remove any leftover netfilter rules from a previous run. */
+    /** No-op in the rootless design; kept so old UI builds still link. */
     public static native void cleanup();
 
     public static native String version();

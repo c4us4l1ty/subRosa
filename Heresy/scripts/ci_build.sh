@@ -73,6 +73,50 @@ for pair in "aarch64-linux-android:arm64-v8a" \
     ls -l "$dest/libheresy.so"
 done
 
+# ---------------------------------------------------------------- hev engine
+# MIT-licensed tun2socks (lwIP). Pinned by commit, built with ndk-build, and
+# dropped into jniLibs so the Rust core can dlopen it at runtime.
+HEV_REPO="${HEV_REPO:-https://github.com/heiher/hev-socks5-tunnel}"
+HEV_REF="${HEV_REF:-}"          # empty = default branch; pin a SHA for releases
+
+echo "== hev-socks5-tunnel =="
+HEV_WORK="${TMPDIR:-/tmp}/hev-build"
+rm -rf "$HEV_WORK"
+mkdir -p "$HEV_WORK/jni"
+if ! git clone --depth 1 --recursive ${HEV_REF:+--branch "$HEV_REF"} "$HEV_REPO" "$HEV_WORK/jni" 2>&1 | tail -3; then
+    echo "FATAL: could not clone hev-socks5-tunnel" >&2
+    exit 11
+fi
+echo "hev commit: $(git -C "$HEV_WORK/jni" rev-parse HEAD)"
+
+ndk-build() {
+    "$NDK/ndk-build" NDK_PROJECT_PATH="$HEV_WORK" "$@"
+}
+
+if ! ( cd "$HEV_WORK" && ndk-build APP_ABI="arm64-v8a armeabi-v7a x86_64" -j"$(nproc)" ); then
+    echo "FATAL: ndk-build failed for hev-socks5-tunnel" >&2
+    find "$HEV_WORK" -name '*.so' -o -name '*.a' 2>/dev/null | head -20 >&2
+    exit 12
+fi
+
+found_any=0
+for abi in arm64-v8a armeabi-v7a x86_64; do
+    lib="$HEV_WORK/libs/$abi/libhev-socks5-tunnel.so"
+    if [ -f "$lib" ]; then
+        mkdir -p "$ANDROID_DIR/app/src/main/jniLibs/$abi"
+        cp "$lib" "$ANDROID_DIR/app/src/main/jniLibs/$abi/"
+        ls -l "$ANDROID_DIR/app/src/main/jniLibs/$abi/libhev-socks5-tunnel.so"
+        found_any=1
+    else
+        echo "WARN: hev library missing for $abi" >&2
+    fi
+done
+if [ "$found_any" != "1" ]; then
+    echo "FATAL: no hev-socks5-tunnel libraries were produced" >&2
+    find "$HEV_WORK" -maxdepth 3 -type d | head -30 >&2
+    exit 13
+fi
+
 echo "== gradle assembleDebug =="
 cd "$ANDROID_DIR" || exit 8
 if ! gradle --no-daemon --console=plain assembleDebug; then

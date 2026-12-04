@@ -8,21 +8,29 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.os.IBinder;
+import android.util.Log;
 
 /**
- * Foreground service that owns the native engine lifetime.
+ * Orchestrates the rootless stack:
+ *   1. start the bundled Tor daemon (tor-android AAR, no Orbot, no root),
+ *   2. wait until it publishes a SOCKS port and a circuit exists,
+ *   3. hand the VPN/ tunnel over to {@link HeresyVpnService}.
  *
- * Android may kill a background activity at any time; if that happened while
- * the netfilter rules were installed the device would be left pointing at dead
- * ports. A foreground service makes that state visible and much less likely.
+ * Holds a foreground notification so Android does not reclaim the process while
+ * the tunnel is live.
  */
 public class HeresyService extends Service {
+
+    private static final String TAG = "HeresyService";
 
     public static final String ACTION_START = "dev.heresy.app.action.START";
     public static final String ACTION_STOP = "dev.heresy.app.action.STOP";
 
     private static final String CHANNEL_ID = "heresy_status";
     private static final int NOTIFICATION_ID = 0x4845;
+    private static final long BOOTSTRAP_TIMEOUT_MS = 150_000L;
+
+    private volatile boolean stopping;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -50,46 +58,107 @@ public class HeresyService extends Service {
         final String action = intent == null ? ACTION_START : intent.getAction();
 
         if (ACTION_STOP.equals(action)) {
-            startForeground(NOTIFICATION_ID, buildNotification("stopping", "removing redirect rules"));
+            startForeground(NOTIFICATION_ID, notification("disconnecting", "tearing down the tunnel"));
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    Native.stop();
-                    stopForeground(true);
-                    stopSelf();
+                    tearDown();
                 }
             }, "heresy-stop").start();
             return START_NOT_STICKY;
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification("starting", "binding listeners"));
+        stopping = false;
+        startForeground(NOTIFICATION_ID, notification("starting tor", "bootstrapping the bundled daemon"));
         new Thread(new Runnable() {
             @Override
             public void run() {
-                int rc = Native.start(Prefs.buildConfig(HeresyService.this));
-                if (rc == 0) {
-                    notifyStatus("live", "all tcp is entering tor");
-                } else {
-                    notifyStatus("failed", "open Heresy to read the log");
-                    Native.stop();
-                    stopForeground(true);
-                    stopSelf();
-                }
+                bringUp();
             }
         }, "heresy-start").start();
-
         return START_STICKY;
+    }
+
+    private void bringUp() {
+        stopService(new Intent(this, HeresyVpnService.class));
+        TorManager.start(this);
+
+        int port = -1;
+        long deadline = System.currentTimeMillis() + BOOTSTRAP_TIMEOUT_MS;
+        while (!stopping && System.currentTimeMillis() < deadline) {
+            port = TorManager.socksPort();
+            if (port > 0) {
+                break;
+            }
+            sleep(400);
+        }
+
+        if (stopping) {
+            return;
+        }
+        if (port <= 0) {
+            notifyStatus("failed", "tor did not start - open Heresy for the log");
+            tearDown();
+            return;
+        }
+
+        notifyStatus("bootstrapping", "tor socks on 127.0.0.1:" + port);
+
+        // A listening SOCKS port is not the same as a working circuit; probe
+        // before we claim success (retry: circuits take a few seconds).
+        String verdict = "";
+        for (int attempt = 0; attempt < 3 && !stopping; attempt++) {
+            verdict = Native.probe("127.0.0.1:" + port);
+            if (verdict.startsWith("OK")) {
+                break;
+            }
+            sleep(2500);
+        }
+        if (stopping) {
+            return;
+        }
+        if (!verdict.startsWith("OK")) {
+            notifyStatus("no circuit", "tor is up but has no circuit yet");
+            // Still worth trying: some networks need a moment longer.
+        }
+
+        Intent vpn = new Intent(this, HeresyVpnService.class);
+        vpn.setAction(HeresyVpnService.ACTION_START);
+        vpn.putExtra(HeresyVpnService.EXTRA_SOCKS, port);
+        startService(vpn);
+
+        sleep(600);
+        if (HeresyVpnService.isActive() || Native.isRunning()) {
+            notifyStatus("connected", "all tcp is entering tor");
+        } else {
+            notifyStatus("failed", "vpn did not come up - check the log");
+        }
+    }
+
+    private void tearDown() {
+        stopping = true;
+        try {
+            Intent vpn = new Intent(this, HeresyVpnService.class);
+            vpn.setAction(HeresyVpnService.ACTION_STOP);
+            startService(vpn);
+        } catch (Throwable error) {
+            Log.w(TAG, "could not stop vpn service", error);
+        }
+        Native.tunnelStop();
+        TorManager.stop(this);
+        stopForeground(true);
+        stopSelf();
     }
 
     private void notifyStatus(String title, String text) {
         NotificationManager manager =
                 (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager != null) {
-            manager.notify(NOTIFICATION_ID, buildNotification(title, text));
+            manager.notify(NOTIFICATION_ID, notification(title, text));
         }
     }
 
-    private Notification buildNotification(String title, String text) {
+    private Notification notification(String title, String text) {
         Intent open = new Intent(this, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pending = PendingIntent.getActivity(
@@ -105,5 +174,13 @@ public class HeresyService extends Service {
                 .setOngoing(true)
                 .setContentIntent(pending)
                 .build();
+    }
+
+    private void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
     }
 }
