@@ -23,6 +23,8 @@ adb install -r Heresy.apk
 
 `versionName` 2.0.0 · `minSdk` 26 · debug-signed (replace the keystore for release).
 
+APK: 29 MB, sha256 `02d0bceba0205764a022c965b166702245181c9d027fa1416a83d03b2bb8271f`
+
 ## Use
 
 1. Open Heresy.
@@ -55,7 +57,9 @@ session, or Android revoked the VPN).
 * **UDP is not tunnelled.** Tor is TCP-only. QUIC/WebRTC/game traffic fails and
   apps fall back to TCP or break. There is no way around this without a second
   transport.
-* **No IPv6.** The tun advertises IPv4 only; v6-capable apps fall back to v4.
+* **IPv6 is black-holed, not tunnelled.** The VPN claims `fc00::1/64` and the
+  default v6 route so v6 traffic cannot slip around Tor, but there is no v6
+  datapath: v6-only destinations simply fail.
 * Some apps detect an active VPN and refuse to run. Nothing to do about it.
 * Battery: Tor is a real daemon; expect noticeable drain while connected.
 * No per-app split tunnelling yet, no auto-start on boot, no bridges/pluggable

@@ -192,17 +192,42 @@ python3 -m unittest discover -s Heresy/tests # contract golden values
 
 ## 8. Current status
 
-Snapshot: 2026-12-04, branch `arena/73adbbe4-subrosa`.
+Snapshot: 2026-12-04, branch `arena/73adbbe4-subrosa`, **v2.0.0** —
+`dist/Heresy.apk`, 29 MB, sha256 `02d0bceba0205764a022c965b166702245181c9d027fa1416a83d03b2bb8271f`.
 
-* CI builds APK for three ABIs with bundled Tor + hev; APK published to
-  `Heresy/dist/Heresy.apk`.
-* Verified: gradle/ndk/cargo pipeline green, JNI symbol parity, mapdns contract
-  (Java `addDnsServer` ↔ Rust `config_yaml` ↔ hev yaml), VPN manifest wiring,
-  24 Rust tests, 15 Python contract tests, 66 static checks.
-* **Not verified:** runtime behaviour on hardware. No device/emulator available.
-  The datapath (tun → hev → tor → page load) has never been executed.
+Verified by CI + static checks (not by a device — none was available):
 
----
+* **Toolchain**: JDK 21 → hev cross-compiled with `ndk-build` for three ABIs →
+  `cargo test` → `gradle assembleDebug` → APK published (≈29 MB: tor ~9 MB/ABI,
+  hev ~0.35 MB, rust ~0.4 MB).
+* **APK contents**: `lib/{arm64-v8a,armeabi-v7a,x86_64}/{libtor.so,
+  libhev-socks5-tunnel.so, libheresy.so}`, `TorService` merged into the manifest,
+  `HeresyVpnService` declared with `BIND_VPN_SERVICE`.
+* **JNI parity**: 9 `Java_dev_heresy_app_Native_*` symbols exported by
+  `libheresy.so` and matched to `Native.java`.
+* **Config contract**: `config_yaml` is unit-tested to emit top-level `tunnel:`,
+  `socks5:`, `mapdns:`, `misc:` sections with 2-space children. Every key was
+  checked against `src/hev-config.c` (`tunnel.{name,mtu,ipv4,ipv6}`,
+  `socks5.{address,port,udp}`, `mapdns.{address,port,network,netmask,cache-size}`,
+  `misc.{log-level,connect-timeout,read-write-timeout}`) and all exist.
+* **Datapath validated against hev source**: the tun netif is registered with
+  `NETIF_FLAG_PRETEND_TCP|PRETEND_UDP` (so DNS sent to `198.18.0.2` is accepted
+  even though the interface is `198.18.0.1`), UDP to `mapdns.address:53` is
+  intercepted in `udp_recv_handler`, and fake IPs are converted back to
+  hostnames by `hev_mapped_dns_lookup` inside `hev_socks5_addr_from_lwip`;
+  i.e. the SOCKS5 CONNECT carries a domain name and Tor resolves it.
+* **Tests**: 27 Rust unit tests, 15 Python contract tests, 66 static checks.
+* **Bugs caught before release** (both would have produced a dead app):
+  1. `format!` line continuations flattened the YAML, nesting `socks5`/`mapdns`
+     inside `tunnel:` — hev would fall back to `127.0.0.1:1080`. Fixed and pinned
+     by `top_level_sections_are_not_nested`.
+  2. IPv6 was left un-routed, which lets v6-capable apps bypass Tor entirely.
+     `HeresyVpnService` now claims `fc00::1/64` and black-holes `::/0`.
+
+**Not verified — the honest gap:** the datapath has never run on hardware.
+tun → hev → tor → page load is designed from documented behaviour, not observed.
+First install is the acceptance test; expect to debug from `adb logcat -s
+HeresyVpn HeresyService HeresyTor` plus the in-app log.
 
 ## 9. Version history
 
