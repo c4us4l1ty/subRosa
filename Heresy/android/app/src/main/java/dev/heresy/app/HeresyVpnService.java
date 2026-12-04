@@ -31,6 +31,10 @@ public class HeresyVpnService extends VpnService {
     private static final String VPN_DNS = "198.18.0.2";
     private static final int VPN_PREFIX = 24;
     private static final int VPN_MTU = 1500;
+    // IPv6 is claimed and black-holed rather than left un-routed: an unclaimed
+    // v6 route would let v6-capable apps bypass the tunnel entirely.
+    private static final String VPN_ADDRESS6 = "fc00::1";
+    private static final int VPN_PREFIX6 = 64;
 
     private static volatile boolean active;
 
@@ -72,9 +76,12 @@ public class HeresyVpnService extends VpnService {
             builder.setSession("Heresy");
             builder.setMtu(VPN_MTU);
             builder.addAddress(VPN_ADDRESS, VPN_PREFIX);
+            builder.addAddress(VPN_ADDRESS6, VPN_PREFIX6);
             // mapdns endpoint: must match mapdns.address in the hev config.
             builder.addDnsServer(VPN_DNS);
             builder.addRoute("0.0.0.0", 0);
+            // No v6 support downstream: claim it so nothing leaks around Tor.
+            builder.addRoute("::", 0);
             try {
                 builder.addDisallowedApplication(getPackageName());
             } catch (Exception error) {

@@ -97,28 +97,30 @@ pub fn is_running() -> bool {
 
 /// Config handed to hev. mapdns is what makes DNS work over a TCP-only proxy.
 pub fn config_yaml(socks_port: u16, mtu: u16) -> String {
-    format!(
-        "tunnel:\n\
-         \x20 name: tun0\n\
-         \x20 mtu: {mtu}\n\
-         \x20 ipv4: 198.18.0.1\n\
-         socks5:\n\
-         \x20 address: 127.0.0.1\n\
-         \x20 port: {socks}\n\
-         \x20 udp: 'udp'\n\
-         mapdns:\n\
-         \x20 address: 198.18.0.2\n\
-         \x20 port: 53\n\
-         \x20 network: 198.19.0.0\n\
-         \x20 netmask: 255.255.0.0\n\
-         \x20 cache-size: 4096\n\
-         misc:\n\
-         \x20 log-level: info\n\
-         \x20 connect-timeout: 15000\n\
-         \x20 read-write-timeout: 120000\n",
-        mtu = mtu,
-        socks = socks_port
-    )
+    // Built line by line on purpose: a single format! literal with line
+    // continuations silently flattened the indentation once already, which
+    // nested socks5/mapdns inside tunnel: and made hev fall back to :1080.
+    let mut yaml = String::new();
+    yaml.push_str("tunnel:\n");
+    yaml.push_str("  name: tun0\n");
+    yaml.push_str(&format!("  mtu: {}\n", mtu));
+    yaml.push_str("  ipv4: 198.18.0.1\n");
+    yaml.push_str("  ipv6: 'fc00::1'\n");
+    yaml.push_str("socks5:\n");
+    yaml.push_str("  address: 127.0.0.1\n");
+    yaml.push_str(&format!("  port: {}\n", socks_port));
+    yaml.push_str("  udp: 'udp'\n");
+    yaml.push_str("mapdns:\n");
+    yaml.push_str("  address: 198.18.0.2\n");
+    yaml.push_str("  port: 53\n");
+    yaml.push_str("  network: 198.19.0.0\n");
+    yaml.push_str("  netmask: 255.255.0.0\n");
+    yaml.push_str("  cache-size: 4096\n");
+    yaml.push_str("misc:\n");
+    yaml.push_str("  log-level: info\n");
+    yaml.push_str("  connect-timeout: 15000\n");
+    yaml.push_str("  read-write-timeout: 120000\n");
+    yaml
 }
 
 #[cfg(test)]
@@ -128,15 +130,39 @@ mod tests {
     #[test]
     fn config_targets_loopback_tor_and_mapdns() {
         let yaml = config_yaml(9050, 1500);
-        assert!(yaml.contains("port: 9050"));
-        assert!(yaml.contains("address: 127.0.0.1"));
+        assert!(yaml.contains("  port: 9050"));
+        assert!(yaml.contains("  address: 127.0.0.1"));
         assert!(yaml.contains("mapdns:"));
-        assert!(yaml.contains("address: 198.18.0.2"));
-        assert!(yaml.contains("network: 198.19.0.0"));
-        assert!(yaml.contains("mtu: 1500"));
+        assert!(yaml.contains("  address: 198.18.0.2"));
+        assert!(yaml.contains("  network: 198.19.0.0"));
+        assert!(yaml.contains("  mtu: 1500"));
         // Must not point DNS at a real resolver: Tor cannot carry UDP.
         assert!(!yaml.contains("1.1.1.1"));
         assert!(!yaml.contains("8.8.8.8"));
+    }
+
+    #[test]
+    fn top_level_sections_are_not_nested() {
+        let yaml = config_yaml(9050, 1500);
+        for section in ["tunnel:", "socks5:", "mapdns:", "misc:"] {
+            assert!(
+                yaml.lines().any(|line| line == section),
+                "{} must start at column 0, got:\n{}",
+                section,
+                yaml
+            );
+        }
+        // Two-space children, and every child belongs to some section.
+        for line in yaml.lines() {
+            if line.is_empty() {
+                continue;
+            }
+            if line.starts_with("  ") {
+                assert!(!line.starts_with("    "), "over-indented: {}", line);
+            } else {
+                assert!(line.ends_with(':'), "unexpected top-level line: {}", line);
+            }
+        }
     }
 
     #[test]
