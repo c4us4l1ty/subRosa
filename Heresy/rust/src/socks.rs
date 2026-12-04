@@ -22,10 +22,6 @@ impl<'a> Target<'a> {
     }
 }
 
-fn eof() -> io::Error {
-    io::Error::new(ErrorKind::UnexpectedEof, "socks: short read")
-}
-
 fn reply_error(code: u8) -> io::Error {
     let reason = match code {
         1 => "general failure",

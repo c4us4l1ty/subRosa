@@ -279,8 +279,8 @@ mod tests {
 
     #[test]
     fn private_ranges_optional() {
-        let cfg = Config::parse("exclude_private=false").unwrap();
-        assert!(!rules_script(&cfg, &[]).contains("192.168.0.0/16"));
+        let no_private = Config::parse("exclude_private=false").unwrap();
+        assert!(!rules_script(&no_private, &[]).contains("192.168.0.0/16"));
         assert!(rules_script(&cfg(), &[]).contains("192.168.0.0/16"));
     }
 
