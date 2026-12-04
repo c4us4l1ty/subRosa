@@ -24,7 +24,7 @@ apps ──► iptables nat OUTPUT ──► Heresy bridges (Rust) ──SOCKS5�
 Grab `Heresy.apk` (published by CI to `Heresy/dist/Heresy.apk`) and sideload it:
 
 * `versionName` 0.1.0, `minSdk` 26, `targetSdk` 33
-* `sha256 39468dfb1d3d33b0628dcb8af41dfb1dbd9f5e0af3ce7378cc4bccdfc50392f2`
+* `sha256 fe8efa149231dcae0010f2f14f037b85699570006b19e51dd8c66c2569547771`
 
 
 ```bash

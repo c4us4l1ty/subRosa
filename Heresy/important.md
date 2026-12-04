@@ -213,7 +213,7 @@ python3 -m unittest discover -s Heresy/tests # logic golden values
 
 Snapshot: 2026-12-04, branch `arena/73adbbe4-subrosa`, APK built by CI (run
 green) and published to `Heresy/dist/Heresy.apk`
-(`sha256 39468dfb1d3d33b0628dcb8af41dfb1dbd9f5e0af3ce7378cc4bccdfc50392f2`,
+(`sha256 fe8efa149231dcae0010f2f14f037b85699570006b19e51dd8c66c2569547771`,
 1.3 MB, debug-signed v2, `minSdk 26` / `targetSdk 33`).
 
 Verified so far:
