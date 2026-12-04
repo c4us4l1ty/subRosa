@@ -1,0 +1,91 @@
+== environment ==
+root:   /home/runner/work/subRosa/subRosa/Heresy
+sdk:    /usr/local/lib/android/sdk
+ndk:    /usr/local/lib/android/sdk/ndk/27.3.13750724
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+== host unit tests ==
+[1m[91merror[E0599][0m[1m: no associated function or constant named `parse` found for struct `config::Config` in the current scope[0m
+   [1m[94m--> [0msrc/iptables.rs:260:17
+    [1m[94m|[0m
+[1m[94m260[0m [1m[94m|[0m         Config::parse("tcp_port=9040\ndns_port=9041\nblock_udp=true\nexclude_private=true").unwrap()
+    [1m[94m|[0m                 [1m[91m^^^^^[0m [1m[91massociated function or constant not found in `config::Config`[0m
+    [1m[94m|[0m
+   [1m[94m::: [0msrc/config.rs:10:1
+    [1m[94m|[0m
+[1m[94m 10[0m [1m[94m|[0m pub struct Config {
+    [1m[94m|[0m [1m[94m-----------------[0m [1m[94massociated function or constant `parse` not found for this struct[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: items from traits can only be used if the trait is implemented and in scope
+    [1m[94m= [0m[1mnote[0m: the following traits define an item `parse`, perhaps you need to implement one of them:
+            candidate #1: `combine::parser::ParseMode`
+            candidate #2: `combine::parser::Parser`
+
+[1m[91merror[E0599][0m[1m: no associated function or constant named `parse` found for struct `Config` in the current scope[0m
+  [1m[94m--> [0msrc/lib.rs:68:23
+   [1m[94m|[0m
+[1m[94m68[0m [1m[94m|[0m     let cfg = Config::parse(input)?;
+   [1m[94m|[0m                       [1m[91m^^^^^[0m [1m[91massociated function or constant not found in `Config`[0m
+   [1m[94m|[0m
+  [1m[94m::: [0msrc/config.rs:10:1
+   [1m[94m|[0m
+[1m[94m10[0m [1m[94m|[0m pub struct Config {
+   [1m[94m|[0m [1m[94m-----------------[0m [1m[94massociated function or constant `parse` not found for this struct[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: items from traits can only be used if the trait is implemented and in scope
+   [1m[94m= [0m[1mnote[0m: the following traits define an item `parse`, perhaps you need to implement one of them:
+           candidate #1: `combine::parser::ParseMode`
+           candidate #2: `combine::parser::Parser`
+
+[1m[91merror[E0599][0m[1m: no associated function or constant named `parse` found for struct `config::Config` in the current scope[0m
+   [1m[94m--> [0msrc/iptables.rs:274:27
+    [1m[94m|[0m
+[1m[94m274[0m [1m[94m|[0m         let cfg = Config::parse("block_udp=false").unwrap();
+    [1m[94m|[0m                           [1m[91m^^^^^[0m [1m[91massociated function or constant not found in `config::Config`[0m
+    [1m[94m|[0m
+   [1m[94m::: [0msrc/config.rs:10:1
+    [1m[94m|[0m
+[1m[94m 10[0m [1m[94m|[0m pub struct Config {
+    [1m[94m|[0m [1m[94m-----------------[0m [1m[94massociated function or constant `parse` not found for this struct[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: items from traits can only be used if the trait is implemented and in scope
+    [1m[94m= [0m[1mnote[0m: the following traits define an item `parse`, perhaps you need to implement one of them:
+            candidate #1: `combine::parser::ParseMode`
+            candidate #2: `combine::parser::Parser`
+
+[1m[91merror[E0599][0m[1m: no associated function or constant named `parse` found for struct `config::Config` in the current scope[0m
+   [1m[94m--> [0msrc/iptables.rs:282:27
+    [1m[94m|[0m
+[1m[94m282[0m [1m[94m|[0m         let cfg = Config::parse("exclude_private=false").unwrap();
+    [1m[94m|[0m                           [1m[91m^^^^^[0m [1m[91massociated function or constant not found in `config::Config`[0m
+    [1m[94m|[0m
+   [1m[94m::: [0msrc/config.rs:10:1
+    [1m[94m|[0m
+[1m[94m 10[0m [1m[94m|[0m pub struct Config {
+    [1m[94m|[0m [1m[94m-----------------[0m [1m[94massociated function or constant `parse` not found for this struct[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: items from traits can only be used if the trait is implemented and in scope
+    [1m[94m= [0m[1mnote[0m: the following traits define an item `parse`, perhaps you need to implement one of them:
+            candidate #1: `combine::parser::ParseMode`
+            candidate #2: `combine::parser::Parser`
+
+[1m[91merror[E0599][0m[1m: no associated function or constant named `parse` found for struct `config::Config` in the current scope[0m
+  [1m[94m--> [0msrc/lib.rs:68:23
+   [1m[94m|[0m
+[1m[94m68[0m [1m[94m|[0m     let cfg = Config::parse(input)?;
+   [1m[94m|[0m                       [1m[91m^^^^^[0m [1m[91massociated function or constant not found in `config::Config`[0m
+   [1m[94m|[0m
+  [1m[94m::: [0msrc/config.rs:10:1
+   [1m[94m|[0m
+[1m[94m10[0m [1m[94m|[0m pub struct Config {
+   [1m[94m|[0m [1m[94m-----------------[0m [1m[94massociated function or constant `parse` not found for this struct[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: items from traits can only be used if the trait is implemented and in scope
+   [1m[94m= [0m[1mnote[0m: the following traits define an item `parse`, perhaps you need to implement one of them:
+           candidate #1: `combine::parser::ParseMode`
+           candidate #2: `combine::parser::Parser`
+
+[1mFor more information about this error, try `rustc --explain E0599`.[0m
+[1m[91merror[0m: could not compile `heresy` (lib) due to 1 previous error
+[1m[91merror[0m: could not compile `heresy` (lib test) due to 4 previous errors
+FATAL: host unit tests failed
