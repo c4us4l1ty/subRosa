@@ -1,118 +1,93 @@
 # Heresy
 
-A minimal Android GUI for a **transparent Tor proxy**. Flip one switch and every
-TCP connection the device makes is redirected into Tor by netfilter, with DNS
-carried inside the tunnel instead of leaking to the local resolver.
+One tap, everything through Tor. **No root. No Orbot. No second app.** Tor ships
+inside Heresy, so there is nothing to install and nothing to configure.
 
 ```
-apps ──► iptables nat OUTPUT ──► Heresy bridges (Rust) ──SOCKS5──► Tor ──► internet
+other apps ──► VpnService (tun) ──► hev engine ──SOCKS5──► bundled tor ──► internet
 ```
 
 * Android 8.0+ (API 26), `arm64-v8a`, `armeabi-v7a`, `x86_64`
-* Root required (`su`) — netfilter is the only way to be transparent without a
-  userspace TCP/IP stack
-* Tor is **not** bundled. Heresy attaches to a Tor SOCKS5 port; [Orbot] is the
-  easiest source, termux `tor` works too
-* No telemetry, no accounts, no background cloud anything
-
-[Orbot]: https://guardianproject.info/apps/org.torproject.android/
-
----
+* Bundled Tor daemon (`tor-android`, BSD-3) — starts and stops with the app
+* Rootless VPN datapath (`hev-socks5-tunnel`, MIT) — Android's standard `VpnService`
+* DNS is resolved **inside** the Tor circuit; the phone's resolver is never used
+* No accounts, no telemetry, no remote config
 
 ## Install
 
-Grab `Heresy.apk` (published by CI to `Heresy/dist/Heresy.apk`) and sideload it:
-
-* `versionName` 0.1.0, `minSdk` 26, `targetSdk` 33
-* `sha256 fe8efa149231dcae0010f2f14f037b85699570006b19e51dd8c66c2569547771`
-
+Sideload `Heresy.apk` (CI publishes it to `Heresy/dist/Heresy.apk`):
 
 ```bash
 adb install -r Heresy.apk
 ```
 
-The APK is debug-signed so it installs directly. Enable "install unknown apps"
-if you are copying it to the phone manually.
+`versionName` 2.0.0 · `minSdk` 26 · debug-signed (replace the keystore for release).
 
 ## Use
 
-1. Install Orbot, open it, and **start Tor** (its SOCKS port must be 9050,
-   *Settings → Tor → SOCKS port*).
-2. Open Heresy, grant the `su` prompt.
-3. Tap **ENABLE**. The status turns `RUNNING` and a notification appears.
-4. Tap **TEST TOR**: Heresy dials `check.torproject.org` through the SOCKS
-   endpoint and reports the HTTP status. Success means the whole chain works.
-5. Tap **DISABLE** when you are done. Rules are removed and traffic is direct
-   again.
+1. Open Heresy.
+2. Tap **CONNECT**. Android asks once for VPN permission — allow it.
+3. The status walks `OFF → bootstrapping tor → CONNECTED`, with a key icon in the
+   status bar while the tunnel is up. First connect takes 10–40 s: Tor has to
+   build its first circuit.
+4. Tap **TEST TOR** any time to prove the circuit works (it fetches
+   `check.torproject.org` through Tor and reports the HTTP status).
+5. Tap **DISCONNECT** when done. Tor stops, the VPN closes, traffic is direct.
 
-Long-press **ENABLE** to force-flush leftover rules if a previous crash left the
-device pointing at dead ports.
+**RESET** stops Tor and the tunnel if something got stuck (e.g. Tor died mid-
+session, or Android revoked the VPN).
 
-### Settings
+## Why it works without root
 
-| Field | Default | Meaning |
-| --- | --- | --- |
-| tor socks | `127.0.0.1:9050` | SOCKS5 endpoint of the Tor daemon |
-| transparent tcp port | `9040` | where redirected TCP lands |
-| transparent dns port | `9041` | where redirected UDP/53 lands |
-| dns resolver | `1.1.1.1:53` | reached **over TCP through Tor** |
-| tor app package | `org.torproject.android` | its UID is excluded so Tor's own circuits are not captured |
-| extra excluded packages | `com.termux` | more UIDs that bypass the tunnel |
-| drop non-DNS UDP | on | Tor cannot carry UDP; dropping beats leaking |
-| block IPv6 egress | on | prevents v6 apps from escaping the tunnel |
-| keep LAN/private direct | on | RFC1918 / link-local / CGNAT bypass the tunnel |
-
-Settings apply on the next start.
-
-## What it actually does to your device
-
-* Creates two chains only: `HERESY` (`nat`, IPv4) and `HERESY6` (`filter`, IPv6),
-  and inserts one jump each into `OUTPUT`.
-* Redirects TCP to `127.0.0.1:9040`, UDP/53 to `127.0.0.1:9041`.
-* Drops other UDP (configurable) and rejects non-loopback IPv6.
-* On stop, timeout, or crash recovery it flushes and **deletes only those chains**.
-  No global table flushes, ever.
-
-Nothing is persisted across reboots: reboot the phone and you are direct again.
+* Android's `VpnService` gives the app a TUN file descriptor; no privileges needed
+  beyond the one-time user consent.
+* `hev-socks5-tunnel` (lwIP, in-process via JNI) turns the IP packets into SOCKS5
+  streams pointed at `127.0.0.1:<tor socks>`.
+* Heresy's own UID is excluded from the tunnel, so Tor's traffic takes the normal
+  route instead of looping back into the VPN.
+* **DNS:** Tor cannot carry UDP, so sending UDP:53 through the proxy would fail
+  silently. Instead the VPN advertises a synthetic resolver (`198.18.0.2`), hev
+  maps each name to a fake IP (`198.19.0.0/16`) and defers resolution to
+  `SOCKS5 CONNECT <hostname>` — Tor resolves it at the exit node. No DNS leak.
 
 ## Limitations, stated plainly
 
-* **No Tor daemon = no anonymity.** Heresy does not start or bundle Tor.
-* **UDP is not tunnelled.** QUIC, WireGuard, plain UDP game traffic: dropped.
-  Many apps fall back to TCP; some do not.
-* **IPv6 is blocked, not tunnelled.**
-* Rooted devices only. Nothing here uses `VpnService`, so a non-root user gets an
-  error, not a degraded mode.
-* If `su` is revoked while running, rules stay until the next start/stop/cleanup.
-* Devices that ship **nftables only** (no `iptables` binary) are not supported yet;
-  the app reports `iptables not found` instead of silently doing nothing.
-* Android's `nat` table is only consulted for the first packet of a flow, so
-  long-lived connections opened before ENABLE keep going direct until they close.
-* Debug signing — build your own release before distributing.
+* **UDP is not tunnelled.** Tor is TCP-only. QUIC/WebRTC/game traffic fails and
+  apps fall back to TCP or break. There is no way around this without a second
+  transport.
+* **No IPv6.** The tun advertises IPv4 only; v6-capable apps fall back to v4.
+* Some apps detect an active VPN and refuse to run. Nothing to do about it.
+* Battery: Tor is a real daemon; expect noticeable drain while connected.
+* No per-app split tunnelling yet, no auto-start on boot, no bridges/pluggable
+  transports (censored networks that block Tor need bridges — not supported).
+* First connect can be slow on poor networks; if `TEST TOR` never returns `OK`,
+  the network is probably blocking Tor.
 
 ## Build
 
-CI does it (`.github/workflows/heresy-apk.yml` → `Heresy/scripts/ci_build.sh`).
-Locally, with an Android SDK + NDK + JDK 17:
+CI does it: `.github/workflows/heresy-apk.yml` → `scripts/ci_build.sh`
+(JDK 21, NDK, Rust, clones and builds hev, then Gradle). Result:
+`Heresy/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Locally you need JDK 21, Android SDK 34, NDK (26+), Rust with the three Android
+targets, and network access for Maven + the hev clone:
 
 ```bash
 bash Heresy/scripts/ci_build.sh
-# → Heresy/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-On-device / termux, native library only:
+Native library only (termux/desktop): `bash Heresy/scripts/termux_build.sh`.
 
-```bash
-bash Heresy/scripts/termux_build.sh
-```
+Architecture and the rules future contributors must follow: [important.md](important.md).
 
-See [important.md](important.md) for the architecture and the rules future
-contributors must follow.
+## Credits
+
+* Tor via [guardianproject/tor-android](https://github.com/guardianproject/tor-android) (BSD-3)
+* Datapath via [heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) (MIT, lwIP)
 
 ## Legal
 
-For use on devices you own or are authorised to administer. Transparently routing
-your own traffic through Tor is legal in most places and illegal in some; you are
-responsible for where you point this. The app collects nothing and sends nothing
-anywhere except the traffic you generate plus one deliberate probe to
+Use on devices you own or are authorised to administer. Routing your own traffic
+through Tor is legal in most places and illegal in some. Heresy collects nothing
+and talks to nothing except the network you route plus one deliberate probe to
 `check.torproject.org`.
