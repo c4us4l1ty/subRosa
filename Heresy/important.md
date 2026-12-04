@@ -241,6 +241,14 @@ Verified by CI + static checks (not by a device — none was available):
   8. `HeresyService` could run two bootstraps at once and claimed "connected"
      if either half (VPN or engine) was up; it now requires both and tears down
      otherwise.
+  9. **There was no way to cancel.** The button only turned into DISCONNECT once
+     the tunnel was fully up, so during the 10-150 s bootstrap (or after a failed
+     attempt) the screen sat on CONNECT with nothing to press. The service now
+     publishes an explicit state (idle/connecting/connected/stopping) and the
+     button reads it: CONNECT → CANCEL → DISCONNECT → STOPPING.
+ 10. RESET called native teardown on the UI thread, which can block for seconds
+     while the engine unwinds; it now goes through the same background path as
+     DISCONNECT.
 
 **Not verified — the honest gap:** the datapath has never run on hardware.
 tun → hev → tor → page load is designed from documented behaviour, not observed.

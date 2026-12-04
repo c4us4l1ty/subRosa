@@ -219,15 +219,19 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- actions
 
-    private boolean isUp() {
-        return HeresyVpnService.isActive() || Native.isRunning();
+    /** Both halves of the stack must be up before we call it connected. */
+    private boolean tunnelUp() {
+        return HeresyVpnService.isActive() && Native.isRunning();
     }
 
     private void onToggle() {
         if (busy) {
             return;
         }
-        if (isUp()) {
+        // Anything other than a clean idle state means there is something to
+        // cancel or tear down - including a bootstrap that is still running.
+        if (HeresyService.state() != HeresyService.STATE_IDLE
+                || HeresyVpnService.isActive() || Native.isRunning()) {
             disconnect();
             return;
         }
@@ -269,10 +273,19 @@ public class MainActivity extends Activity {
 
     private void disconnect() {
         busy = true;
-        appendLog("[ui] disconnect requested");
+        appendLog("[ui] stop requested");
         Intent intent = new Intent(this, HeresyService.class);
         intent.setAction(HeresyService.ACTION_STOP);
         startService(intent);
+        // Belt and braces: the tunnel must come down even when the orchestrator
+        // was killed by the system or never got as far as starting.
+        Intent vpn = new Intent(this, HeresyVpnService.class);
+        vpn.setAction(HeresyVpnService.ACTION_STOP);
+        try {
+            startService(vpn);
+        } catch (Throwable error) {
+            appendLog("[ui] vpn stop failed: " + error);
+        }
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -305,30 +318,38 @@ public class MainActivity extends Activity {
     }
 
     private void onReset() {
+        // Same path as DISCONNECT: native teardown from the UI thread could
+        // block for seconds while the engine unwinds.
         appendLog("[ui] reset - stopping everything");
-        Intent intent = new Intent(this, HeresyService.class);
-        intent.setAction(HeresyService.ACTION_STOP);
-        startService(intent);
-        Native.tunnelStop();
-        TorManager.stop(this);
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                refresh();
-            }
-        }, 1200);
+        disconnect();
     }
 
     // ---------------------------------------------------------------- refresh
 
     private void refresh() {
-        boolean up = isUp();
+        int state = HeresyService.state();
+        boolean up = tunnelUp();
         boolean torReady = TorManager.socksPort() > 0;
 
-        if (up) {
+        if (state == HeresyService.STATE_CONNECTED && !up) {
+            // The engine died underneath us: stop claiming a tunnel.
+            state = HeresyService.STATE_IDLE;
+        }
+
+        if (up && state != HeresyService.STATE_STOPPING) {
             statusText.setText("CONNECTED");
             statusText.setTextColor(OK_GREEN);
             toggle.setText("DISCONNECT");
+            toggle.setBackgroundTintList(ColorStateList.valueOf(0xFF2A2A2E));
+        } else if (state == HeresyService.STATE_CONNECTING) {
+            statusText.setText("STARTING TOR");
+            statusText.setTextColor(0xFFD8B25A);
+            toggle.setText("CANCEL");
+            toggle.setBackgroundTintList(ColorStateList.valueOf(0xFF2A2A2E));
+        } else if (state == HeresyService.STATE_STOPPING) {
+            statusText.setText("STOPPING");
+            statusText.setTextColor(DIM);
+            toggle.setText("STOPPING");
             toggle.setBackgroundTintList(ColorStateList.valueOf(0xFF2A2A2E));
         } else if (torReady) {
             statusText.setText("TOR READY");

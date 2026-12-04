@@ -30,6 +30,22 @@ public class HeresyService extends Service {
     private static final int NOTIFICATION_ID = 0x4845;
     private static final long BOOTSTRAP_TIMEOUT_MS = 150_000L;
 
+    /**
+     * Coarse lifecycle state, shared with the UI so the button follows the
+     * service instead of guessing from side effects. Without this a failed or
+     * in-flight attempt left the screen showing CONNECT with no way to cancel.
+     */
+    public static final int STATE_IDLE = 0;
+    public static final int STATE_CONNECTING = 1;
+    public static final int STATE_CONNECTED = 2;
+    public static final int STATE_STOPPING = 3;
+
+    private static volatile int state = STATE_IDLE;
+
+    public static int state() {
+        return state;
+    }
+
     private volatile boolean stopping;
     private volatile boolean bringingUp;
 
@@ -59,6 +75,7 @@ public class HeresyService extends Service {
         final String action = intent == null ? ACTION_START : intent.getAction();
 
         if (ACTION_STOP.equals(action)) {
+            state = STATE_STOPPING;
             startForegroundSafely(notification("disconnecting", "tearing down the tunnel"));
             new Thread(new Runnable() {
                 @Override
@@ -75,6 +92,7 @@ public class HeresyService extends Service {
         }
         stopping = false;
         bringingUp = true;
+        state = STATE_CONNECTING;
         startForegroundSafely(notification("starting tor", "bootstrapping the bundled daemon"));
         new Thread(new Runnable() {
             @Override
@@ -132,6 +150,11 @@ public class HeresyService extends Service {
             // Still worth trying: some networks need a moment longer.
         }
 
+        if (stopping) {
+            // Cancelled while Tor was bootstrapping.
+            return;
+        }
+
         Intent vpn = new Intent(this, HeresyVpnService.class);
         vpn.setAction(HeresyVpnService.ACTION_START);
         vpn.putExtra(HeresyVpnService.EXTRA_SOCKS, port);
@@ -141,6 +164,7 @@ public class HeresyService extends Service {
         // Both halves must be real: the tun claimed by the VPN service and the
         // engine still alive behind it.
         if (HeresyVpnService.isActive() && Native.isRunning()) {
+            state = STATE_CONNECTED;
             notifyStatus("connected", "all tcp is entering tor");
         } else {
             notifyStatus("failed", "vpn did not come up - check the log");
@@ -159,6 +183,7 @@ public class HeresyService extends Service {
         }
         Native.tunnelStop();
         TorManager.stop(this);
+        state = STATE_IDLE;
         stopForeground(true);
         stopSelf();
     }
