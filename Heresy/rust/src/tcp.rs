@@ -128,6 +128,26 @@ fn handle(client: TcpStream, peer: SocketAddr, socks_addr: SocketAddr, stats: Ar
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn original_dst_is_none_without_netfilter() {
+        // A plain loopback connection was never REDIRECTed, so the kernel has no
+        // stored destination; this must degrade to `None`, not to garbage.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let _ = listener.accept();
+        });
+        let stream = TcpStream::connect(addr).unwrap();
+        assert!(original_dst(stream.as_raw_fd()).is_none());
+        drop(stream);
+        server.join().unwrap();
+    }
+}
+
 /// Accept loop. Non-blocking accept keeps `stop` responsive.
 pub fn run(listener: TcpListener, stop: Arc<AtomicBool>, socks_addr: SocketAddr, stats: Arc<Stats>) {
     let _ = listener.set_nonblocking(true);

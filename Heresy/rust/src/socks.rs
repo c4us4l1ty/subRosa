@@ -142,6 +142,63 @@ mod tests {
         assert_eq!(req.len(), 4 + 16 + 2);
     }
 
+    fn read_exact(stream: &mut TcpStream, n: usize) -> Vec<u8> {
+        let mut buf = vec![0u8; n];
+        stream.read_exact(&mut buf).unwrap();
+        buf
+    }
+
+    /// Loopback SOCKS5 server that accepts one CONNECT and echoes one payload.
+    fn fake_socks_server() -> (SocketAddr, std::thread::JoinHandle<()>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handle = std::thread::spawn(move || {
+            let (mut conn, _) = listener.accept().unwrap();
+            assert_eq!(read_exact(&mut conn, 3), vec![0x05, 0x01, 0x00]);
+            conn.write_all(&[0x05, 0x00]).unwrap();
+
+            let head = read_exact(&mut conn, 4);
+            assert_eq!(head[0], 0x05);
+            assert_eq!(head[1], 0x01);
+            match head[3] {
+                0x01 => {
+                    read_exact(&mut conn, 6);
+                }
+                0x03 => {
+                    let len = read_exact(&mut conn, 1)[0] as usize;
+                    read_exact(&mut conn, len + 2);
+                }
+                other => panic!("unexpected atyp {}", other),
+            }
+            conn.write_all(&[0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0])
+                .unwrap();
+
+            let mut ping = [0u8; 4];
+            if conn.read_exact(&mut ping).is_ok() {
+                conn.write_all(b"pong").unwrap();
+            }
+        });
+        (addr, handle)
+    }
+
+    #[test]
+    fn connect_completes_handshake_and_relays() {
+        use std::io::Write;
+        let (addr, server) = fake_socks_server();
+        let mut stream = connect(
+            addr,
+            &Target::Domain("example.com", 443),
+            Duration::from_secs(3),
+        )
+        .expect("handshake should succeed");
+        stream.write_all(b"ping").unwrap();
+        let mut buf = [0u8; 4];
+        stream.read_exact(&mut buf).unwrap();
+        assert_eq!(&buf, b"pong");
+        drop(stream);
+        server.join().unwrap();
+    }
+
     #[test]
     fn refused_socks_is_an_error() {
         // Port 1 on loopback is not listening in the CI sandbox.

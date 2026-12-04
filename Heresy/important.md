@@ -217,4 +217,9 @@ python3 -m unittest discover -s Heresy/tests # logic golden values
   confirm `TEST TOR` works, then browse over HTTP, then check DNS.
 * Known gaps (honest list): no bundled Tor, no kill switch across reboot, no
   automatic rule recovery after `su` revocation, IPv6 exclusion is coarse
-  (`REJECT` except loopback/excluded UIDs), debug signing.
+  (`REJECT` except loopback/excluded UIDs), debug signing, no nftables-only
+  device support (Android builds that ship `nft` without `iptables` fail with a
+  clear error rather than a fallback).
+* Tests: `cargo test` includes loopback integration tests for the SOCKS5 client
+  and the DNS bridge (real sockets, no netfilter), plus a negative test proving
+  `SO_ORIGINAL_DST` degrades to `None` on non-redirected sockets.

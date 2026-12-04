@@ -80,6 +80,10 @@ Nothing is persisted across reboots: reboot the phone and you are direct again.
 * Rooted devices only. Nothing here uses `VpnService`, so a non-root user gets an
   error, not a degraded mode.
 * If `su` is revoked while running, rules stay until the next start/stop/cleanup.
+* Devices that ship **nftables only** (no `iptables` binary) are not supported yet;
+  the app reports `iptables not found` instead of silently doing nothing.
+* Android's `nat` table is only consulted for the first packet of a flow, so
+  long-lived connections opened before ENABLE keep going direct until they close.
 * Debug signing — build your own release before distributing.
 
 ## Build

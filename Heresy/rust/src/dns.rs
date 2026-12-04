@@ -133,4 +133,67 @@ mod tests {
     fn frame_rejects_oversize() {
         assert!(frame(&vec![0u8; MAX_DNS + 1]).is_err());
     }
+
+    /// Full path: UDP query -> forward() -> SOCKS5 -> TCP DNS -> UDP reply.
+    #[test]
+    fn forwards_query_through_socks_and_returns_answer() {
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let socks_addr = listener.local_addr().unwrap();
+
+        let server = thread::spawn(move || {
+            let (mut conn, _) = listener.accept().unwrap();
+            let mut greet = [0u8; 3];
+            conn.read_exact(&mut greet).unwrap();
+            conn.write_all(&[0x05, 0x00]).unwrap();
+
+            let mut head = [0u8; 4];
+            conn.read_exact(&mut head).unwrap();
+            assert_eq!(head[3], 0x01, "expected an IPv4 target");
+            let mut skip = [0u8; 6];
+            conn.read_exact(&mut skip).unwrap();
+            conn.write_all(&[0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0])
+                .unwrap();
+
+            let mut len = [0u8; 2];
+            conn.read_exact(&mut len).unwrap();
+            let n = u16::from_be_bytes(len) as usize;
+            let mut query = vec![0u8; n];
+            conn.read_exact(&mut query).unwrap();
+
+            conn.write_all(&(n as u16).to_be_bytes()).unwrap();
+            conn.write_all(&query).unwrap();
+        });
+
+        let bridge = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+        bridge.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        client.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+
+        let mut query = vec![0x12u8, 0x34, 0x01, 0x00];
+        query.extend_from_slice(&[0u8; 12]);
+
+        client.send_to(&query, bridge.local_addr().unwrap()).unwrap();
+        let mut buf = [0u8; MAX_DNS];
+        let (n, from) = bridge.recv_from(&mut buf).unwrap();
+
+        let stats = Arc::new(Stats::default());
+        forward(
+            &bridge,
+            from,
+            &buf[..n],
+            socks_addr,
+            "9.9.9.9:53".parse().unwrap(),
+            stats.clone(),
+        )
+        .expect("forward should succeed");
+
+        let mut answer = [0u8; MAX_DNS];
+        let (m, _) = client.recv_from(&mut answer).unwrap();
+        assert_eq!(&answer[..m], &query[..], "answer must be relayed verbatim");
+        assert_eq!(stats.dns_queries.load(Ordering::Relaxed), 1);
+        assert_eq!(stats.dns_failed.load(Ordering::Relaxed), 0);
+        server.join().unwrap();
+    }
 }
