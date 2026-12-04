@@ -1,0 +1,12 @@
+name: smoke
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/_smoke.yml']
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo alive && rustc --version || true
+      - run: echo "NDK:" && ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" 2>&1 || true
+      - run: java -version 2>&1 | head -2
