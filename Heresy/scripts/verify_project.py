@@ -199,6 +199,16 @@ def test_lifecycle() -> None:
     check("hev::validate()" in lib, "start fails loudly when the engine cannot load")
     check("pub fn validate" in hev, "hev exposes a load-time validation")
 
+    # The toggle must follow an explicit state machine, not guess from side
+    # effects: guessing is what left the screen stuck on CONNECT with no cancel.
+    activity = read(JAVA / "MainActivity.java")
+    check("HeresyService.state()" in activity, "the UI reads the service state")
+    check('"CANCEL"' in activity, "an in-flight bootstrap can be cancelled")
+    check("HeresyVpnService.ACTION_STOP" in activity,
+          "the UI can tear the tunnel down directly")
+    check("Native.tunnelStop()" not in activity,
+          "no native teardown from the UI thread (ANR guard)")
+
     # Versions must agree or the UI lies about which build is installed.
     cargo = read(ROOT / "rust/Cargo.toml")
     m = re.search(r'^version\s*=\s*"([^"]+)"', cargo, re.M)

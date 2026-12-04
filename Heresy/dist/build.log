@@ -31,16 +31,16 @@ test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 running 0 tests
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
 == cargo build aarch64-linux-android (arm64-v8a) ==
    Compiling proc-macro2 v1.0.107
    Compiling unicode-ident v1.0.27
    Compiling quote v1.0.47
-   Compiling thiserror v1.0.69
    Compiling jni-sys v0.3.1
-   Compiling memchr v2.8.3
+   Compiling thiserror v1.0.69
    Compiling bytes v1.12.2
+   Compiling memchr v2.8.3
    Compiling cesu8 v1.1.0
    Compiling syn v2.0.119
    Compiling combine v4.6.9
@@ -50,7 +50,7 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling thiserror-impl v1.0.69
    Compiling jni-sys v0.4.1
    Compiling jni v0.21.1
-   Compiling heresy v2.0.0 (/home/runner/work/subRosa/subRosa/Heresy/rust)
+   Compiling heresy v2.0.1 (/home/runner/work/subRosa/subRosa/Heresy/rust)
 warning: function `is_running` is never used
    --> src/hev.rs:110:8
     |
@@ -70,20 +70,20 @@ warning: variant `Ip` is never constructed
    = note: `Target` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
 
 warning: `heresy` (lib) generated 2 warnings
-    Finished `release` profile [optimized] target(s) in 13.22s
--rwxr-xr-x 1 runner runner 408640 Dec  4 09:03 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/arm64-v8a/libheresy.so
+    Finished `release` profile [optimized] target(s) in 10.59s
+-rwxr-xr-x 1 runner runner 408640 Dec  4 09:15 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/arm64-v8a/libheresy.so
 == cargo build armv7-linux-androideabi (armeabi-v7a) ==
-   Compiling bytes v1.12.2
    Compiling jni-sys v0.3.1
    Compiling thiserror v1.0.69
+   Compiling bytes v1.12.2
    Compiling jni-sys v0.4.1
    Compiling memchr v2.8.3
+   Compiling combine v4.6.9
    Compiling cesu8 v1.1.0
    Compiling log v0.4.35
    Compiling cfg-if v1.0.5
-   Compiling combine v4.6.9
    Compiling jni v0.21.1
-   Compiling heresy v2.0.0 (/home/runner/work/subRosa/subRosa/Heresy/rust)
+   Compiling heresy v2.0.1 (/home/runner/work/subRosa/subRosa/Heresy/rust)
 warning: function `is_running` is never used
    --> src/hev.rs:110:8
     |
@@ -103,20 +103,20 @@ warning: variant `Ip` is never constructed
    = note: `Target` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
 
 warning: `heresy` (lib) generated 2 warnings
-    Finished `release` profile [optimized] target(s) in 4.63s
--rwxr-xr-x 1 runner runner 274500 Dec  4 09:03 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/armeabi-v7a/libheresy.so
+    Finished `release` profile [optimized] target(s) in 4.74s
+-rwxr-xr-x 1 runner runner 274500 Dec  4 09:15 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/armeabi-v7a/libheresy.so
 == cargo build x86_64-linux-android (x86_64) ==
-   Compiling thiserror v1.0.69
    Compiling jni-sys v0.3.1
-   Compiling jni-sys v0.4.1
+   Compiling thiserror v1.0.69
    Compiling bytes v1.12.2
+   Compiling jni-sys v0.4.1
    Compiling memchr v2.8.3
-   Compiling cfg-if v1.0.5
    Compiling log v0.4.35
+   Compiling cfg-if v1.0.5
    Compiling cesu8 v1.1.0
    Compiling combine v4.6.9
    Compiling jni v0.21.1
-   Compiling heresy v2.0.0 (/home/runner/work/subRosa/subRosa/Heresy/rust)
+   Compiling heresy v2.0.1 (/home/runner/work/subRosa/subRosa/Heresy/rust)
 warning: function `is_running` is never used
    --> src/hev.rs:110:8
     |
@@ -136,49 +136,86 @@ warning: variant `Ip` is never constructed
    = note: `Target` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
 
 warning: `heresy` (lib) generated 2 warnings
-    Finished `release` profile [optimized] target(s) in 4.53s
--rwxr-xr-x 1 runner runner 432976 Dec  4 09:03 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/x86_64/libheresy.so
+    Finished `release` profile [optimized] target(s) in 4.47s
+-rwxr-xr-x 1 runner runner 432976 Dec  4 09:15 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/x86_64/libheresy.so
 == hev-socks5-tunnel ==
 Submodule path 'third-part/hev-task-system': checked out 'c3cb9fe31ce493d7edefc9e5a6a41e1d3017d798'
 Submodule path 'third-part/lwip': checked out '8115cd6150ab32500db3d4d8bd8ad7ec6648534c'
 Submodule path 'third-part/yaml': checked out '0c82efd10dc67b9e7f159d2c7f5d1dc3c1b5bc11'
 hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-client-udp.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-client-tcp.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-logger.c
+[arm64-v8a] Compile        : lwip <= mem.c
+[arm64-v8a] Compile        : lwip <= memp.c
+[arm64-v8a] Compile        : lwip <= netif.c
+[arm64-v8a] Compile        : lwip <= pbuf.c
+[arm64-v8a] Compile        : lwip <= raw.c
+[arm64-v8a] Compile        : lwip <= stats.c
+[arm64-v8a] Compile        : lwip <= sys.c
+[arm64-v8a] Compile        : lwip <= timeouts.c
+[arm64-v8a] Compile        : lwip <= udp.c
+[arm64-v8a] Compile        : lwip <= tcp_in.c
+[arm64-v8a] Compile        : lwip <= ppp.c
+[arm64-v8a] Compile        : lwip <= pppapi.c
+[arm64-v8a] Compile        : lwip <= tcp_out.c
+[arm64-v8a] Compile        : lwip <= tcp.c
+[arm64-v8a] Compile        : lwip <= pppcrypt.c
+[arm64-v8a] Compile        : lwip <= pppoe.c
+[arm64-v8a] Compile        : lwip <= pppol2tp.c
+[arm64-v8a] Compile        : lwip <= pppos.c
+[arm64-v8a] Compile        : lwip <= upap.c
+[arm64-v8a] Compile        : lwip <= utils.c
+[arm64-v8a] Compile        : lwip <= vj.c
+[arm64-v8a] Compile        : lwip <= slipif.c
+[arm64-v8a] Compile        : lwip <= zepif.c
+[armeabi-v7a] Compile thumb  : lwip <= memp.c
+[armeabi-v7a] Compile thumb  : lwip <= mem.c
+[armeabi-v7a] Compile thumb  : lwip <= netif.c
+[armeabi-v7a] Compile thumb  : lwip <= pbuf.c
+[armeabi-v7a] Compile thumb  : lwip <= stats.c
+[armeabi-v7a] Compile thumb  : lwip <= sys.c
+[armeabi-v7a] Compile thumb  : lwip <= raw.c
+[armeabi-v7a] Compile thumb  : lwip <= timeouts.c
+[armeabi-v7a] Compile thumb  : lwip <= tcp_in.c
+[armeabi-v7a] Compile thumb  : lwip <= udp.c
+[armeabi-v7a] Compile thumb  : lwip <= tcp_out.c
+[armeabi-v7a] Compile thumb  : lwip <= slipif.c
+[armeabi-v7a] Compile thumb  : lwip <= zepif.c
+[armeabi-v7a] Compile thumb  : lwip <= tcp.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-rbtree.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-authenticator.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-client-tcp.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-client-udp.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-logger.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-client.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-tcp.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-rbtree.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-misc.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-user.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-server.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-jni.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-main.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-mapped-dns.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-config.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-session-tcp.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-jni.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-mapped-dns.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-udp.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-session.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-session-tcp.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-tunnel-freebsd.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-session-udp.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-tunnel-macos.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-tunnel-netbsd.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-tunnel.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-tunnel-windows.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-list.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-tunnel.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-exec.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-socks5-udp.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-tunnel-linux.c
-[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-ring-buffer.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-logger.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-ring-buffer.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-wintun.c
 [arm64-v8a] Compile        : hev-socks5-tunnel <= hev-utils.c
+[arm64-v8a] Compile        : hev-socks5-tunnel <= hev-tunnel-linux.c
 [arm64-v8a] Compile        : yaml <= dumper.c
 [arm64-v8a] Compile        : yaml <= loader.c
 [arm64-v8a] Compile        : yaml <= reader.c
-[arm64-v8a] Compile        : yaml <= api.c
 [arm64-v8a] Compile        : yaml <= parser.c
+[arm64-v8a] Compile        : yaml <= api.c
 [arm64-v8a] Compile        : lwip <= api_lib.c
 [arm64-v8a] Compile        : yaml <= writer.c
 [arm64-v8a] Compile        : lwip <= api_msg.c
@@ -194,13 +231,13 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [arm64-v8a] Compile        : lwip <= altcp_tcp.c
 [arm64-v8a] Compile        : lwip <= dns.c
 [arm64-v8a] Compile        : lwip <= def.c
+[arm64-v8a] Compile        : yaml <= emitter.c
 [arm64-v8a] Compile        : lwip <= init.c
 [arm64-v8a] Compile        : lwip <= ip.c
 [arm64-v8a] Compile        : lwip <= acd.c
 [arm64-v8a] Compile        : lwip <= autoip.c
-[arm64-v8a] Compile        : lwip <= inet_chksum.c
-[arm64-v8a] Compile        : yaml <= emitter.c
 [arm64-v8a] Compile        : lwip <= dhcp.c
+[arm64-v8a] Compile        : lwip <= inet_chksum.c
 [arm64-v8a] Compile        : lwip <= etharp.c
 [arm64-v8a] Compile        : lwip <= igmp.c
 [arm64-v8a] Compile        : lwip <= icmp.c
@@ -208,87 +245,64 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [arm64-v8a] Compile        : lwip <= dhcp6.c
 [arm64-v8a] Compile        : lwip <= ip4_addr.c
 [arm64-v8a] Compile        : lwip <= ethip6.c
-[arm64-v8a] Compile        : lwip <= inet6.c
 [arm64-v8a] Compile        : lwip <= ip4_frag.c
 [arm64-v8a] Compile        : lwip <= icmp6.c
+[arm64-v8a] Compile        : lwip <= inet6.c
 [arm64-v8a] Compile        : lwip <= ip6_addr.c
 [arm64-v8a] Compile        : lwip <= ip6_frag.c
-[arm64-v8a] Compile        : lwip <= mld6.c
 [arm64-v8a] Compile        : lwip <= ip6.c
-[arm64-v8a] Compile        : lwip <= mem.c
-[arm64-v8a] Compile        : lwip <= memp.c
-[arm64-v8a] Compile        : yaml <= scanner.c
-[arm64-v8a] Compile        : lwip <= raw.c
-[arm64-v8a] Compile        : lwip <= netif.c
-[arm64-v8a] Compile        : lwip <= stats.c
-[arm64-v8a] Compile        : lwip <= sys.c
-[arm64-v8a] Compile        : lwip <= pbuf.c
-[arm64-v8a] Compile        : lwip <= nd6.c
-[arm64-v8a] Compile        : lwip <= tcp_in.c
-[arm64-v8a] Compile        : lwip <= timeouts.c
 [arm64-v8a] Compile        : lwip <= bridgeif.c
-[arm64-v8a] Compile        : lwip <= bridgeif_fdb.c
-[arm64-v8a] Compile        : lwip <= tcp.c
+[arm64-v8a] Compile        : yaml <= scanner.c
+[arm64-v8a] Compile        : lwip <= mld6.c
 [arm64-v8a] Compile        : lwip <= ethernet.c
-[arm64-v8a] Compile        : lwip <= tcp_out.c
+[arm64-v8a] Compile        : lwip <= bridgeif_fdb.c
 [arm64-v8a] Compile        : lwip <= lowpan6_ble.c
-[arm64-v8a] Compile        : lwip <= udp.c
 [arm64-v8a] Compile        : lwip <= auth.c
+[arm64-v8a] Compile        : lwip <= lowpan6.c
 [arm64-v8a] Compile        : lwip <= ccp.c
 [arm64-v8a] Compile        : lwip <= chap-md5.c
+[arm64-v8a] Compile        : lwip <= lowpan6_common.c
 [arm64-v8a] Compile        : lwip <= chap-new.c
-[arm64-v8a] Compile        : lwip <= lowpan6.c
 [arm64-v8a] Compile        : lwip <= chap_ms.c
 [arm64-v8a] Compile        : lwip <= demand.c
 [arm64-v8a] Compile        : lwip <= eap.c
-[arm64-v8a] Compile        : lwip <= lowpan6_common.c
 [arm64-v8a] Compile        : lwip <= ecp.c
 [arm64-v8a] Compile        : lwip <= eui64.c
 [arm64-v8a] Compile        : lwip <= fsm.c
 [arm64-v8a] Compile        : lwip <= ipcp.c
 [arm64-v8a] Compile        : lwip <= ipv6cp.c
-[arm64-v8a] Compile        : lwip <= lcp.c
 [arm64-v8a] Compile        : lwip <= magic.c
+[arm64-v8a] Compile        : lwip <= lcp.c
 [arm64-v8a] Compile        : lwip <= mppe.c
-[arm64-v8a] Compile        : lwip <= multilink.c
 [arm64-v8a] Compile        : lwip <= arc4.c
+[arm64-v8a] Compile        : lwip <= multilink.c
+[arm64-v8a] Compile        : lwip <= nd6.c
 [arm64-v8a] Compile        : lwip <= des.c
 [arm64-v8a] Compile        : lwip <= md4.c
 [arm64-v8a] Compile        : lwip <= md5.c
 [arm64-v8a] Compile        : lwip <= sha1.c
-[arm64-v8a] Compile        : lwip <= ppp.c
-[arm64-v8a] Compile        : lwip <= pppapi.c
-[arm64-v8a] Compile        : lwip <= pppcrypt.c
-[arm64-v8a] Compile        : lwip <= pppoe.c
-[arm64-v8a] Compile        : lwip <= pppol2tp.c
-[arm64-v8a] Compile        : lwip <= pppos.c
-[arm64-v8a] Compile        : lwip <= upap.c
-[arm64-v8a] Compile        : lwip <= utils.c
-[arm64-v8a] Compile        : lwip <= vj.c
 [arm64-v8a] Compile        : lwip <= mem.c
 [arm64-v8a] Compile        : lwip <= perf.c
-[arm64-v8a] Compile        : lwip <= slipif.c
-[arm64-v8a] Compile        : lwip <= zepif.c
 [arm64-v8a] Compile        : lwip <= sys_arch.c
-[arm64-v8a] Compile        : lwip <= pcapif.c
 [arm64-v8a] Compile        : lwip <= fifo.c
+[arm64-v8a] Compile        : lwip <= pcapif.c
 [arm64-v8a] Compile        : lwip <= list.c
 [arm64-v8a] Compile        : lwip <= sys_arch.c
 [arm64-v8a] Compile        : lwip <= sio.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-arch-aarch64.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-arch-x86.c
-[arm64-v8a] Compile        : hev-task-system <= hev-task-arch-x86_64.c
 [arm64-v8a] Compile        : lwip <= tapif.c
 [arm64-v8a] Compile        : lwip <= sio.c
+[arm64-v8a] Compile        : hev-task-system <= hev-task-arch-x86_64.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-io-reactor-epoll.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-system.c
-[arm64-v8a] Compile        : hev-task-system <= hev-task-io-reactor-iocp.c
-[arm64-v8a] Compile        : hev-task-system <= hev-task-io-reactor-kqueue.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-aide.c
+[arm64-v8a] Compile        : hev-task-system <= hev-task-io-reactor-iocp.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-system-schedule.c
-[arm64-v8a] Compile        : hev-task-system <= hev-task-mutex.c
-[arm64-v8a] Compile        : hev-task-system <= hev-task-channel-select.c
+[arm64-v8a] Compile        : hev-task-system <= hev-task-io-reactor-kqueue.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-cond.c
+[arm64-v8a] Compile        : hev-task-system <= hev-task-channel-select.c
+[arm64-v8a] Compile        : hev-task-system <= hev-task-mutex.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-channel.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-call.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-executer.c
@@ -297,9 +311,9 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [arm64-v8a] Compile        : hev-task-system <= hev-task-stack.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-execute.S
 [arm64-v8a] Compile        : hev-task-system <= hev-task.c
-[arm64-v8a] Compile        : hev-task-system <= hev-task-dns.c
-[arm64-v8a] Compile        : hev-task-system <= hev-task-dns-proxy.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-timer.c
+[arm64-v8a] Compile        : hev-task-system <= hev-task-dns-proxy.c
+[arm64-v8a] Compile        : hev-task-system <= hev-task-dns.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-io-pipe.c
 [arm64-v8a] Compile        : hev-task-system <= hev-circular-buffer.c
 [arm64-v8a] Compile        : hev-task-system <= hev-task-io-poll.c
@@ -307,27 +321,27 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [arm64-v8a] Compile        : hev-task-system <= hev-list.c
 [arm64-v8a] Compile        : hev-task-system <= hev-debugger.c
 [arm64-v8a] Compile        : hev-task-system <= hev-object-atomic.c
+[arm64-v8a] Compile        : hev-task-system <= hev-task-stack-detector.c
 [arm64-v8a] Compile        : hev-task-system <= hev-object.c
 [arm64-v8a] Compile        : hev-task-system <= hev-rbtree-cached.c
-[arm64-v8a] Compile        : hev-task-system <= hev-task-stack-detector.c
 [arm64-v8a] Compile        : hev-task-system <= hev-memory-allocator-api.c
 [arm64-v8a] Compile        : hev-task-system <= hev-memory-allocator.c
+[arm64-v8a] Compile        : hev-task-system <= hev-task-io-socket.c
 [arm64-v8a] Compile        : hev-task-system <= hev-memory-allocator-simple.c
 [arm64-v8a] Compile        : hev-task-system <= hev-rbtree.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys-errno.c
-[arm64-v8a] Compile        : hev-task-system <= hev-task-io-socket.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys-fd.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys-fdio.c
-[arm64-v8a] Compile        : hev-task-system <= hev-memory-allocator-slice.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys-msg.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys-netdb.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys-page.c
-[arm64-v8a] Compile        : hev-task-system <= hev-sys-poll.c
+[arm64-v8a] Compile        : hev-task-system <= hev-memory-allocator-slice.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys-socket.c
+[arm64-v8a] Compile        : hev-task-system <= hev-sys-poll.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys-task-execute.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys-thread.c
-[arm64-v8a] Compile        : hev-task-system <= hev-sys-time.c
 [arm64-v8a] Compile        : hev-task-system <= hev-sys.c
+[arm64-v8a] Compile        : hev-task-system <= hev-sys-time.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-authenticator.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-client-tcp.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-client-udp.c
@@ -336,37 +350,37 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-client.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-misc.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-tcp.c
+[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-server.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-user.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5.c
-[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-server.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-jni.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-main.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-udp.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-mapped-dns.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session-tcp.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-config.c
-[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-freebsd.c
+[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-macos.c
+[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session-udp.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-netbsd.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-windows.c
-[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session-udp.c
-[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-exec.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-list.c
-[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-tunnel.c
+[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-exec.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-linux.c
+[arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-socks5-tunnel.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-wintun.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-ring-buffer.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-logger.c
 [arm64-v8a] Compile        : hev-socks5-tunnel-bin <= hev-utils.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-rbtree.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-authenticator.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-rbtree.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-client-tcp.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-client-udp.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-logger.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-client.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-misc.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-tcp.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-misc.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-user.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-server.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5.c
@@ -382,13 +396,13 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-tunnel-macos.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-tunnel-netbsd.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-tunnel-windows.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-list.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-exec.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-logger.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-list.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-socks5-tunnel.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-tunnel-linux.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-ring-buffer.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-wintun.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-ring-buffer.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-logger.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel <= hev-utils.c
 [armeabi-v7a] Compile thumb  : yaml <= dumper.c
 [armeabi-v7a] Compile thumb  : yaml <= loader.c
@@ -411,18 +425,18 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [armeabi-v7a] Compile thumb  : lwip <= dns.c
 [armeabi-v7a] Compile thumb  : lwip <= def.c
 [armeabi-v7a] Compile thumb  : lwip <= init.c
+[armeabi-v7a] Compile thumb  : yaml <= emitter.c
 [armeabi-v7a] Compile thumb  : lwip <= ip.c
 [armeabi-v7a] Compile thumb  : lwip <= inet_chksum.c
 [armeabi-v7a] Compile thumb  : lwip <= acd.c
 [armeabi-v7a] Compile thumb  : lwip <= autoip.c
 [armeabi-v7a] Compile thumb  : lwip <= dhcp.c
 [armeabi-v7a] Compile thumb  : lwip <= etharp.c
-[armeabi-v7a] Compile thumb  : lwip <= igmp.c
 [armeabi-v7a] Compile thumb  : lwip <= icmp.c
-[armeabi-v7a] Compile thumb  : yaml <= emitter.c
+[armeabi-v7a] Compile thumb  : lwip <= igmp.c
 [armeabi-v7a] Compile thumb  : lwip <= ip4.c
-[armeabi-v7a] Compile thumb  : lwip <= ip4_addr.c
 [armeabi-v7a] Compile thumb  : lwip <= dhcp6.c
+[armeabi-v7a] Compile thumb  : lwip <= ip4_addr.c
 [armeabi-v7a] Compile thumb  : lwip <= ethip6.c
 [armeabi-v7a] Compile thumb  : lwip <= ip4_frag.c
 [armeabi-v7a] Compile thumb  : lwip <= inet6.c
@@ -430,32 +444,19 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [armeabi-v7a] Compile thumb  : lwip <= ip6_addr.c
 [armeabi-v7a] Compile thumb  : lwip <= ip6_frag.c
 [armeabi-v7a] Compile thumb  : lwip <= ip6.c
-[armeabi-v7a] Compile thumb  : lwip <= mld6.c
-[armeabi-v7a] Compile thumb  : lwip <= mem.c
-[armeabi-v7a] Compile thumb  : lwip <= memp.c
-[armeabi-v7a] Compile thumb  : yaml <= scanner.c
-[armeabi-v7a] Compile thumb  : lwip <= raw.c
-[armeabi-v7a] Compile thumb  : lwip <= netif.c
-[armeabi-v7a] Compile thumb  : lwip <= stats.c
-[armeabi-v7a] Compile thumb  : lwip <= sys.c
-[armeabi-v7a] Compile thumb  : lwip <= pbuf.c
-[armeabi-v7a] Compile thumb  : lwip <= nd6.c
-[armeabi-v7a] Compile thumb  : lwip <= tcp_in.c
-[armeabi-v7a] Compile thumb  : lwip <= timeouts.c
 [armeabi-v7a] Compile thumb  : lwip <= bridgeif.c
+[armeabi-v7a] Compile thumb  : lwip <= mld6.c
 [armeabi-v7a] Compile thumb  : lwip <= bridgeif_fdb.c
-[armeabi-v7a] Compile thumb  : lwip <= tcp.c
-[armeabi-v7a] Compile thumb  : lwip <= tcp_out.c
+[armeabi-v7a] Compile thumb  : yaml <= scanner.c
 [armeabi-v7a] Compile thumb  : lwip <= ethernet.c
 [armeabi-v7a] Compile thumb  : lwip <= lowpan6_ble.c
 [armeabi-v7a] Compile thumb  : lwip <= auth.c
-[armeabi-v7a] Compile thumb  : lwip <= ccp.c
-[armeabi-v7a] Compile thumb  : lwip <= udp.c
-[armeabi-v7a] Compile thumb  : lwip <= chap-md5.c
 [armeabi-v7a] Compile thumb  : lwip <= lowpan6.c
+[armeabi-v7a] Compile thumb  : lwip <= ccp.c
+[armeabi-v7a] Compile thumb  : lwip <= chap-md5.c
+[armeabi-v7a] Compile thumb  : lwip <= lowpan6_common.c
 [armeabi-v7a] Compile thumb  : lwip <= chap-new.c
 [armeabi-v7a] Compile thumb  : lwip <= chap_ms.c
-[armeabi-v7a] Compile thumb  : lwip <= lowpan6_common.c
 [armeabi-v7a] Compile thumb  : lwip <= demand.c
 [armeabi-v7a] Compile thumb  : lwip <= eap.c
 [armeabi-v7a] Compile thumb  : lwip <= ecp.c
@@ -463,79 +464,78 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [armeabi-v7a] Compile thumb  : lwip <= fsm.c
 [armeabi-v7a] Compile thumb  : lwip <= ipcp.c
 [armeabi-v7a] Compile thumb  : lwip <= ipv6cp.c
-[armeabi-v7a] Compile thumb  : lwip <= magic.c
 [armeabi-v7a] Compile thumb  : lwip <= lcp.c
+[armeabi-v7a] Compile thumb  : lwip <= magic.c
 [armeabi-v7a] Compile thumb  : lwip <= mppe.c
 [armeabi-v7a] Compile thumb  : lwip <= multilink.c
-[armeabi-v7a] Compile thumb  : lwip <= des.c
 [armeabi-v7a] Compile thumb  : lwip <= arc4.c
+[armeabi-v7a] Compile thumb  : lwip <= des.c
+[armeabi-v7a] Compile thumb  : lwip <= nd6.c
 [armeabi-v7a] Compile thumb  : lwip <= md4.c
-[armeabi-v7a] Compile thumb  : lwip <= md5.c
 [armeabi-v7a] Compile thumb  : lwip <= sha1.c
+[armeabi-v7a] Compile thumb  : lwip <= md5.c
 [armeabi-v7a] Compile thumb  : lwip <= ppp.c
 [armeabi-v7a] Compile thumb  : lwip <= pppapi.c
 [armeabi-v7a] Compile thumb  : lwip <= pppcrypt.c
 [armeabi-v7a] Compile thumb  : lwip <= pppoe.c
 [armeabi-v7a] Compile thumb  : lwip <= pppol2tp.c
 [armeabi-v7a] Compile thumb  : lwip <= pppos.c
-[armeabi-v7a] Compile thumb  : lwip <= upap.c
 [armeabi-v7a] Compile thumb  : lwip <= utils.c
-[armeabi-v7a] Compile thumb  : lwip <= vj.c
+[armeabi-v7a] Compile thumb  : lwip <= upap.c
 [armeabi-v7a] Compile thumb  : lwip <= mem.c
+[armeabi-v7a] Compile thumb  : lwip <= vj.c
 [armeabi-v7a] Compile thumb  : lwip <= perf.c
-[armeabi-v7a] Compile thumb  : lwip <= slipif.c
-[armeabi-v7a] Compile thumb  : lwip <= zepif.c
 [armeabi-v7a] Compile thumb  : lwip <= sys_arch.c
-[armeabi-v7a] Compile thumb  : lwip <= fifo.c
 [armeabi-v7a] Compile thumb  : lwip <= pcapif.c
 [armeabi-v7a] Compile thumb  : lwip <= list.c
+[armeabi-v7a] Compile thumb  : lwip <= fifo.c
 [armeabi-v7a] Compile thumb  : lwip <= sys_arch.c
 [armeabi-v7a] Compile thumb  : lwip <= sio.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-arch-aarch64.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-arch-x86.c
+[armeabi-v7a] Compile thumb  : lwip <= sio.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-arch-x86_64.c
 [armeabi-v7a] Compile thumb  : lwip <= tapif.c
-[armeabi-v7a] Compile thumb  : lwip <= sio.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-io-reactor-epoll.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-system.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-io-reactor-iocp.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-aide.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-io-reactor-iocp.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-io-reactor-kqueue.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-system-schedule.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-channel-select.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-cond.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-mutex.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-cond.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-channel.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-execute.S
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-call.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-stack-heap.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-executer.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-stack.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-stack-mmap.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-stack.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-timer.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-dns.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-dns-proxy.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-dns.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-io-pipe.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-circular-buffer.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-io.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-list.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-io-poll.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-io.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-debugger.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-execute.S
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-object-atomic.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-object.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-debugger.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-stack-detector.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-rbtree-cached.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-object.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-memory-allocator-api.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-memory-allocator.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-memory-allocator-simple.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-task-io-socket.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-memory-allocator.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-sys-errno.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-rbtree.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-memory-allocator-simple.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-sys-fd.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-sys-fdio.c
-[armeabi-v7a] Compile thumb  : hev-task-system <= hev-sys-msg.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-memory-allocator-slice.c
+[armeabi-v7a] Compile thumb  : hev-task-system <= hev-sys-msg.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-sys-netdb.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-sys-page.c
 [armeabi-v7a] Compile thumb  : hev-task-system <= hev-sys-poll.c
@@ -549,12 +549,12 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-client-udp.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-rbtree.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-logger.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-misc.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-client.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-misc.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-tcp.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-user.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-server.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-jni.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-main.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-udp.c
@@ -564,24 +564,24 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-tunnel-freebsd.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-session.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-tunnel-macos.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-session-udp.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-tunnel-netbsd.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-tunnel-windows.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-session-udp.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-exec.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-list.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-tunnel-linux.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-exec.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-socks5-tunnel.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-ring-buffer.c
-[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-logger.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-tunnel-linux.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-wintun.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-logger.c
+[armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-ring-buffer.c
 [armeabi-v7a] Compile thumb  : hev-socks5-tunnel-bin <= hev-utils.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-client-tcp.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-client-udp.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-authenticator.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-rbtree.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-logger.c
-[x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-misc.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-client.c
+[x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-misc.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-tcp.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-user.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5.c
@@ -589,22 +589,22 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [x86_64] Compile        : hev-socks5-tunnel <= hev-jni.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-main.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-udp.c
-[x86_64] Compile        : hev-socks5-tunnel <= hev-mapped-dns.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-config.c
+[x86_64] Compile        : hev-socks5-tunnel <= hev-mapped-dns.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-session-tcp.c
-[x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-session.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-tunnel-freebsd.c
+[x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-session.c
+[x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-session-udp.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-tunnel-macos.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-tunnel-netbsd.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-tunnel-windows.c
-[x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-session-udp.c
+[x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-tunnel.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-list.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-exec.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-tunnel-linux.c
-[x86_64] Compile        : hev-socks5-tunnel <= hev-logger.c
-[x86_64] Compile        : hev-socks5-tunnel <= hev-ring-buffer.c
-[x86_64] Compile        : hev-socks5-tunnel <= hev-socks5-tunnel.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-wintun.c
+[x86_64] Compile        : hev-socks5-tunnel <= hev-ring-buffer.c
+[x86_64] Compile        : hev-socks5-tunnel <= hev-logger.c
 [x86_64] Compile        : hev-socks5-tunnel <= hev-utils.c
 [x86_64] Compile        : yaml <= dumper.c
 [x86_64] Compile        : yaml <= loader.c
@@ -617,24 +617,24 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [x86_64] Compile        : lwip <= err.c
 [x86_64] Compile        : lwip <= if_api.c
 [x86_64] Compile        : lwip <= netbuf.c
-[x86_64] Compile        : lwip <= netdb.c
 [x86_64] Compile        : lwip <= netifapi.c
+[x86_64] Compile        : lwip <= netdb.c
 [x86_64] Compile        : lwip <= sockets.c
 [x86_64] Compile        : lwip <= tcpip.c
 [x86_64] Compile        : lwip <= altcp.c
 [x86_64] Compile        : lwip <= altcp_alloc.c
 [x86_64] Compile        : lwip <= altcp_tcp.c
+[x86_64] Compile        : yaml <= emitter.c
 [x86_64] Compile        : lwip <= dns.c
 [x86_64] Compile        : lwip <= def.c
 [x86_64] Compile        : lwip <= init.c
 [x86_64] Compile        : lwip <= ip.c
 [x86_64] Compile        : lwip <= acd.c
-[x86_64] Compile        : lwip <= inet_chksum.c
 [x86_64] Compile        : lwip <= autoip.c
 [x86_64] Compile        : lwip <= dhcp.c
+[x86_64] Compile        : lwip <= inet_chksum.c
 [x86_64] Compile        : lwip <= etharp.c
 [x86_64] Compile        : lwip <= igmp.c
-[x86_64] Compile        : yaml <= emitter.c
 [x86_64] Compile        : lwip <= icmp.c
 [x86_64] Compile        : lwip <= ip4.c
 [x86_64] Compile        : lwip <= dhcp6.c
@@ -646,35 +646,35 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [x86_64] Compile        : lwip <= ip6_addr.c
 [x86_64] Compile        : lwip <= ip6_frag.c
 [x86_64] Compile        : lwip <= ip6.c
-[x86_64] Compile        : lwip <= mem.c
 [x86_64] Compile        : lwip <= mld6.c
-[x86_64] Compile        : lwip <= memp.c
+[x86_64] Compile        : lwip <= mem.c
 [x86_64] Compile        : yaml <= scanner.c
+[x86_64] Compile        : lwip <= memp.c
 [x86_64] Compile        : lwip <= raw.c
-[x86_64] Compile        : lwip <= netif.c
 [x86_64] Compile        : lwip <= stats.c
+[x86_64] Compile        : lwip <= netif.c
 [x86_64] Compile        : lwip <= sys.c
 [x86_64] Compile        : lwip <= pbuf.c
 [x86_64] Compile        : lwip <= nd6.c
-[x86_64] Compile        : lwip <= timeouts.c
 [x86_64] Compile        : lwip <= tcp_in.c
+[x86_64] Compile        : lwip <= timeouts.c
 [x86_64] Compile        : lwip <= bridgeif.c
 [x86_64] Compile        : lwip <= tcp.c
 [x86_64] Compile        : lwip <= tcp_out.c
 [x86_64] Compile        : lwip <= bridgeif_fdb.c
 [x86_64] Compile        : lwip <= ethernet.c
 [x86_64] Compile        : lwip <= lowpan6_ble.c
-[x86_64] Compile        : lwip <= auth.c
 [x86_64] Compile        : lwip <= udp.c
+[x86_64] Compile        : lwip <= auth.c
 [x86_64] Compile        : lwip <= ccp.c
+[x86_64] Compile        : lwip <= lowpan6.c
 [x86_64] Compile        : lwip <= chap-md5.c
 [x86_64] Compile        : lwip <= chap-new.c
+[x86_64] Compile        : lwip <= lowpan6_common.c
 [x86_64] Compile        : lwip <= chap_ms.c
-[x86_64] Compile        : lwip <= lowpan6.c
 [x86_64] Compile        : lwip <= demand.c
 [x86_64] Compile        : lwip <= eap.c
 [x86_64] Compile        : lwip <= ecp.c
-[x86_64] Compile        : lwip <= lowpan6_common.c
 [x86_64] Compile        : lwip <= eui64.c
 [x86_64] Compile        : lwip <= fsm.c
 [x86_64] Compile        : lwip <= ipcp.c
@@ -690,13 +690,13 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [x86_64] Compile        : lwip <= sha1.c
 [x86_64] Compile        : lwip <= ppp.c
 [x86_64] Compile        : lwip <= pppapi.c
-[x86_64] Compile        : lwip <= pppcrypt.c
 [x86_64] Compile        : lwip <= pppoe.c
 [x86_64] Compile        : lwip <= pppol2tp.c
+[x86_64] Compile        : lwip <= pppcrypt.c
 [x86_64] Compile        : lwip <= pppos.c
-[x86_64] Compile        : lwip <= upap.c
 [x86_64] Compile        : lwip <= utils.c
 [x86_64] Compile        : lwip <= vj.c
+[x86_64] Compile        : lwip <= upap.c
 [x86_64] Compile        : lwip <= mem.c
 [x86_64] Compile        : lwip <= perf.c
 [x86_64] Compile        : lwip <= zepif.c
@@ -710,87 +710,87 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [x86_64] Compile        : hev-task-system <= hev-task-arch-aarch64.c
 [x86_64] Compile        : hev-task-system <= hev-task-arch-x86.c
 [x86_64] Compile        : hev-task-system <= hev-task-arch-x86_64.c
-[x86_64] Compile        : lwip <= sio.c
 [x86_64] Compile        : lwip <= tapif.c
+[x86_64] Compile        : lwip <= sio.c
 [x86_64] Compile        : hev-task-system <= hev-task-io-reactor-epoll.c
-[x86_64] Compile        : hev-task-system <= hev-task-io-reactor-iocp.c
 [x86_64] Compile        : hev-task-system <= hev-task-system.c
-[x86_64] Compile        : hev-task-system <= hev-task-io-reactor-kqueue.c
+[x86_64] Compile        : hev-task-system <= hev-task-io-reactor-iocp.c
 [x86_64] Compile        : hev-task-system <= hev-task-aide.c
+[x86_64] Compile        : hev-task-system <= hev-task-io-reactor-kqueue.c
 [x86_64] Compile        : hev-task-system <= hev-task-system-schedule.c
-[x86_64] Compile        : hev-task-system <= hev-task-channel-select.c
 [x86_64] Compile        : hev-task-system <= hev-task-mutex.c
+[x86_64] Compile        : hev-task-system <= hev-task-channel-select.c
 [x86_64] Compile        : hev-task-system <= hev-task-cond.c
-[x86_64] Compile        : hev-task-system <= hev-task-call.c
-[x86_64] Compile        : hev-task-system <= hev-task-execute.S
 [x86_64] Compile        : hev-task-system <= hev-task-channel.c
+[x86_64] Compile        : hev-task-system <= hev-task-call.c
 [x86_64] Compile        : hev-task-system <= hev-task-executer.c
 [x86_64] Compile        : hev-task-system <= hev-task-stack-heap.c
-[x86_64] Compile        : hev-task-system <= hev-task-stack.c
 [x86_64] Compile        : hev-task-system <= hev-task-stack-mmap.c
-[x86_64] Compile        : hev-task-system <= hev-task-dns.c
+[x86_64] Compile        : hev-task-system <= hev-task-stack.c
 [x86_64] Compile        : hev-task-system <= hev-task.c
 [x86_64] Compile        : hev-task-system <= hev-task-timer.c
 [x86_64] Compile        : hev-task-system <= hev-task-dns-proxy.c
-[x86_64] Compile        : hev-task-system <= hev-circular-buffer.c
+[x86_64] Compile        : hev-task-system <= hev-task-execute.S
+[x86_64] Compile        : hev-task-system <= hev-task-dns.c
 [x86_64] Compile        : hev-task-system <= hev-task-io-pipe.c
-[x86_64] Compile        : hev-task-system <= hev-list.c
+[x86_64] Compile        : hev-task-system <= hev-circular-buffer.c
 [x86_64] Compile        : hev-task-system <= hev-task-io-poll.c
 [x86_64] Compile        : hev-task-system <= hev-task-io.c
-[x86_64] Compile        : hev-task-system <= hev-debugger.c
+[x86_64] Compile        : hev-task-system <= hev-list.c
 [x86_64] Compile        : hev-task-system <= hev-object-atomic.c
+[x86_64] Compile        : hev-task-system <= hev-debugger.c
 [x86_64] Compile        : hev-task-system <= hev-task-stack-detector.c
 [x86_64] Compile        : hev-task-system <= hev-object.c
 [x86_64] Compile        : hev-task-system <= hev-rbtree-cached.c
 [x86_64] Compile        : hev-task-system <= hev-memory-allocator-api.c
 [x86_64] Compile        : hev-task-system <= hev-memory-allocator.c
+[x86_64] Compile        : hev-task-system <= hev-task-io-socket.c
+[x86_64] Compile        : hev-task-system <= hev-rbtree.c
 [x86_64] Compile        : hev-task-system <= hev-memory-allocator-simple.c
 [x86_64] Compile        : hev-task-system <= hev-sys-errno.c
-[x86_64] Compile        : hev-task-system <= hev-rbtree.c
-[x86_64] Compile        : hev-task-system <= hev-task-io-socket.c
 [x86_64] Compile        : hev-task-system <= hev-sys-fd.c
 [x86_64] Compile        : hev-task-system <= hev-sys-fdio.c
-[x86_64] Compile        : hev-task-system <= hev-memory-allocator-slice.c
 [x86_64] Compile        : hev-task-system <= hev-sys-msg.c
+[x86_64] Compile        : hev-task-system <= hev-memory-allocator-slice.c
 [x86_64] Compile        : hev-task-system <= hev-sys-netdb.c
 [x86_64] Compile        : hev-task-system <= hev-sys-page.c
 [x86_64] Compile        : hev-task-system <= hev-sys-poll.c
 [x86_64] Compile        : hev-task-system <= hev-sys-socket.c
 [x86_64] Compile        : hev-task-system <= hev-sys-task-execute.c
 [x86_64] Compile        : hev-task-system <= hev-sys-thread.c
-[x86_64] Compile        : hev-task-system <= hev-sys-time.c
 [x86_64] Compile        : hev-task-system <= hev-sys.c
+[x86_64] Compile        : hev-task-system <= hev-sys-time.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-authenticator.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-client-tcp.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-client-udp.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-rbtree.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-logger.c
-[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-misc.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-client.c
+[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-misc.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-tcp.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-user.c
-[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-server.c
+[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-jni.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-main.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-udp.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-mapped-dns.c
-[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session-tcp.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-config.c
-[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session.c
+[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session-tcp.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-freebsd.c
+[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-macos.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-netbsd.c
-[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-windows.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-session-udp.c
+[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-windows.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-exec.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-list.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-socks5-tunnel.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-tunnel-linux.c
+[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-wintun.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-logger.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-ring-buffer.c
 [x86_64] Compile        : hev-socks5-tunnel-bin <= hev-utils.c
-[x86_64] Compile        : hev-socks5-tunnel-bin <= hev-wintun.c
 [arm64-v8a] StaticLibrary  : libyaml.a
 [arm64-v8a] StaticLibrary  : liblwip.a
 [arm64-v8a] StaticLibrary  : libhev-task-system.a
@@ -800,32 +800,22 @@ hev commit: 2442a201deaa45975e34d5c5fd5842570e062cdf
 [armeabi-v7a] StaticLibrary  : liblwip.a
 [x86_64] StaticLibrary  : liblwip.a
 [x86_64] StaticLibrary  : libhev-task-system.a
-[armeabi-v7a] Executable     : hev-socks5-tunnel-bin
-[armeabi-v7a] SharedLibrary  : libhev-socks5-tunnel.so
-[arm64-v8a] SharedLibrary  : libhev-socks5-tunnel.so
 [arm64-v8a] Executable     : hev-socks5-tunnel-bin
-[x86_64] SharedLibrary  : libhev-socks5-tunnel.so
+[arm64-v8a] SharedLibrary  : libhev-socks5-tunnel.so
+[armeabi-v7a] SharedLibrary  : libhev-socks5-tunnel.so
+[armeabi-v7a] Executable     : hev-socks5-tunnel-bin
 [x86_64] Executable     : hev-socks5-tunnel-bin
+[x86_64] SharedLibrary  : libhev-socks5-tunnel.so
 [arm64-v8a] Install        : libhev-socks5-tunnel.so => libs/arm64-v8a/libhev-socks5-tunnel.so
 [arm64-v8a] Install        : hev-socks5-tunnel-bin => libs/arm64-v8a/hev-socks5-tunnel-bin
 [armeabi-v7a] Install        : libhev-socks5-tunnel.so => libs/armeabi-v7a/libhev-socks5-tunnel.so
 [armeabi-v7a] Install        : hev-socks5-tunnel-bin => libs/armeabi-v7a/hev-socks5-tunnel-bin
-[x86_64] Install        : libhev-socks5-tunnel.so => libs/x86_64/libhev-socks5-tunnel.so
 [x86_64] Install        : hev-socks5-tunnel-bin => libs/x86_64/hev-socks5-tunnel-bin
--rwxr-xr-x 1 runner runner 358360 Dec  4 09:03 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so
--rwxr-xr-x 1 runner runner 244936 Dec  4 09:03 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/armeabi-v7a/libhev-socks5-tunnel.so
--rwxr-xr-x 1 runner runner 359472 Dec  4 09:03 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/x86_64/libhev-socks5-tunnel.so
+[x86_64] Install        : libhev-socks5-tunnel.so => libs/x86_64/libhev-socks5-tunnel.so
+-rwxr-xr-x 1 runner runner 358360 Dec  4 09:15 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so
+-rwxr-xr-x 1 runner runner 244936 Dec  4 09:15 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/armeabi-v7a/libhev-socks5-tunnel.so
+-rwxr-xr-x 1 runner runner 359472 Dec  4 09:15 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/x86_64/libhev-socks5-tunnel.so
 == gradle assembleDebug ==
-
-Welcome to Gradle 8.7!
-
-Here are the highlights of this release:
- - Compiling and testing with Java 22
- - Cacheable Groovy script compilation
- - New methods in lazy collection properties
-
-For more details see https://docs.gradle.org/8.7/release-notes.html
-
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 > Task :app:preBuild UP-TO-DATE
@@ -851,8 +841,14 @@ Daemon will be stopped at the end of the build
 > Task :app:desugarDebugFileDependencies
 > Task :app:processDebugJavaRes NO-SOURCE
 > Task :app:processDebugManifestForPackage
-> Task :app:processDebugResources
+> Task :app:mergeDebugStartupProfile
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugJniLibFolders
 > Task :app:mergeDebugJavaResource
+> Task :app:processDebugResources
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugNativeLibs
+> Task :app:mergeExtDexDebug
 
 > Task :app:compileDebugJavaWithJavac
 Note: /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/java/dev/heresy/app/HeresyService.java uses or overrides a deprecated API.
@@ -860,27 +856,21 @@ Note: Recompile with -Xlint:deprecation for details.
 
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
-> Task :app:mergeDebugStartupProfile
-> Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugJniLibFolders
-> Task :app:mergeLibDexDebug
 > Task :app:mergeProjectDexDebug
-> Task :app:mergeDebugNativeLibs
-> Task :app:mergeExtDexDebug
-> Task :app:validateSigningDebug
-> Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
 
 > Task :app:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libheresy.so, libhev-socks5-tunnel.so, libtor.so.
 
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796375027483.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796375737831.json
 
-BUILD SUCCESSFUL in 37s
+BUILD SUCCESSFUL in 16s
 35 actionable tasks: 35 executed
 == apk ==
--rw-r--r-- 1 runner runner 29381179 Dec  4 09:04 /home/runner/work/subRosa/subRosa/Heresy/android/app/build/outputs/apk/debug/app-debug.apk
+-rw-r--r-- 1 runner runner 29381179 Dec  4 09:15 /home/runner/work/subRosa/subRosa/Heresy/android/app/build/outputs/apk/debug/app-debug.apk
 BUILD OK
