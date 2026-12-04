@@ -6,132 +6,23 @@ rustc 1.100.1 (20ddd0171 2026-11-25)
 cargo 1.100.1 (3acc79c0c 2026-11-05)
 == host unit tests ==
 
-running 21 tests
-.....................
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+running 24 tests
+..................... 21/24
+tcp::tests::original_dst_is_none_without_netfilter --- FAILED
+..
+failures:
+
+---- tcp::tests::original_dst_is_none_without_netfilter stdout ----
+
+thread 'tcp::tests::original_dst_is_none_without_netfilter' (2780) panicked at src/tcp.rs:145:9:
+assertion failed: original_dst(stream.as_raw_fd()).is_none()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
-running 0 tests
+failures:
+    tcp::tests::original_dst_is_none_without_netfilter
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: FAILED. 23 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
 
-== cargo build aarch64-linux-android (arm64-v8a) ==
-   Compiling proc-macro2 v1.0.107
-   Compiling quote v1.0.47
-   Compiling unicode-ident v1.0.27
-   Compiling thiserror v1.0.69
-   Compiling jni-sys v0.3.1
-   Compiling bytes v1.12.2
-   Compiling memchr v2.8.3
-   Compiling libc v0.2.191
-   Compiling log v0.4.35
-   Compiling cesu8 v1.1.0
-   Compiling combine v4.6.9
-   Compiling cfg-if v1.0.5
-   Compiling syn v2.0.119
-   Compiling jni-sys-macros v0.4.1
-   Compiling thiserror-impl v1.0.69
-   Compiling jni-sys v0.4.1
-   Compiling jni v0.21.1
-   Compiling heresy v0.1.0 (/home/runner/work/subRosa/subRosa/Heresy/rust)
-    Finished `release` profile [optimized] target(s) in 11.55s
--rwxr-xr-x 1 runner runner 480568 Dec  4 07:15 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/arm64-v8a/libheresy.so
-== cargo build armv7-linux-androideabi (armeabi-v7a) ==
-   Compiling jni-sys v0.3.1
-   Compiling thiserror v1.0.69
-   Compiling bytes v1.12.2
-   Compiling jni-sys v0.4.1
-   Compiling memchr v2.8.3
-   Compiling libc v0.2.191
-   Compiling log v0.4.35
-   Compiling cesu8 v1.1.0
-   Compiling cfg-if v1.0.5
-   Compiling combine v4.6.9
-   Compiling jni v0.21.1
-   Compiling heresy v0.1.0 (/home/runner/work/subRosa/subRosa/Heresy/rust)
-    Finished `release` profile [optimized] target(s) in 5.91s
--rwxr-xr-x 1 runner runner 321260 Dec  4 07:15 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/armeabi-v7a/libheresy.so
-== cargo build x86_64-linux-android (x86_64) ==
-   Compiling jni-sys v0.3.1
-   Compiling thiserror v1.0.69
-   Compiling bytes v1.12.2
-   Compiling jni-sys v0.4.1
-   Compiling memchr v2.8.3
-   Compiling libc v0.2.191
-   Compiling log v0.4.35
-   Compiling cesu8 v1.1.0
-   Compiling cfg-if v1.0.5
-   Compiling combine v4.6.9
-   Compiling jni v0.21.1
-   Compiling heresy v0.1.0 (/home/runner/work/subRosa/subRosa/Heresy/rust)
-    Finished `release` profile [optimized] target(s) in 6.26s
--rwxr-xr-x 1 runner runner 514072 Dec  4 07:16 /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/jniLibs/x86_64/libheresy.so
-== gradle assembleDebug ==
-
-Welcome to Gradle 8.7!
-
-Here are the highlights of this release:
- - Compiling and testing with Java 22
- - Cacheable Groovy script compilation
- - New methods in lazy collection properties
-
-For more details see https://docs.gradle.org/8.7/release-notes.html
-
-To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
-Daemon will be stopped at the end of the build 
-> Task :app:preBuild UP-TO-DATE
-> Task :app:preDebugBuild UP-TO-DATE
-> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :app:generateDebugResValues
-> Task :app:checkDebugAarMetadata
-> Task :app:javaPreCompileDebug
-> Task :app:mapDebugSourceSetPaths
-> Task :app:generateDebugResources
-> Task :app:packageDebugResources
-> Task :app:mergeDebugResources
-> Task :app:createDebugCompatibleScreenManifests
-> Task :app:extractDeepLinksDebug
-> Task :app:parseDebugLocalResources
-> Task :app:processDebugMainManifest
-> Task :app:processDebugManifest
-> Task :app:mergeDebugShaders
-> Task :app:compileDebugShaders NO-SOURCE
-> Task :app:generateDebugAssets UP-TO-DATE
-> Task :app:mergeDebugAssets
-> Task :app:processDebugManifestForPackage
-> Task :app:compressDebugAssets
-> Task :app:desugarDebugFileDependencies
-> Task :app:processDebugJavaRes NO-SOURCE
-> Task :app:mergeDebugStartupProfile
-> Task :app:checkDebugDuplicateClasses
-> Task :app:mergeExtDexDebug
-> Task :app:mergeLibDexDebug
-> Task :app:mergeDebugJavaResource
-> Task :app:mergeDebugJniLibFolders
-> Task :app:mergeDebugNativeLibs
-> Task :app:processDebugResources
-> Task :app:validateSigningDebug
-
-> Task :app:compileDebugJavaWithJavac
-Note: /home/runner/work/subRosa/subRosa/Heresy/android/app/src/main/java/dev/heresy/app/HeresyService.java uses or overrides a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.
-
-> Task :app:dexBuilderDebug
-> Task :app:mergeDebugGlobalSynthetics
-> Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
-
-> Task :app:stripDebugDebugSymbols
-Unable to strip the following libraries, packaging them as they are: libheresy.so.
-
-> Task :app:mergeProjectDexDebug
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796368569818.json
-
-BUILD SUCCESSFUL in 32s
-35 actionable tasks: 35 executed
-== apk ==
--rw-r--r-- 1 runner runner 1357574 Dec  4 07:16 /home/runner/work/subRosa/subRosa/Heresy/android/app/build/outputs/apk/debug/app-debug.apk
-BUILD OK
+error: test failed, to rerun pass `--lib`
+FATAL: host unit tests failed
