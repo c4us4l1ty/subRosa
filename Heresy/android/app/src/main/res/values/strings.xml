@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Heresy</string>
+    <string name="channel_name">Proxy status</string>
+    <string name="channel_description">Keeps Heresy alive while the transparent proxy is running.</string>
+</resources>

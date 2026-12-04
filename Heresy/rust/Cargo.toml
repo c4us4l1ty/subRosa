@@ -1,0 +1,21 @@
+[package]
+name = "heresy"
+version = "0.1.0"
+edition = "2021"
+description = "Heresy - transparent Tor proxy core for Android"
+license = "unlicensed"
+publish = false
+
+[lib]
+name = "heresy"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+libc = "0.2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "z"
+strip = "symbols"
