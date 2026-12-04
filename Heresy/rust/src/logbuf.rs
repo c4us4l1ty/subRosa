@@ -57,9 +57,15 @@ pub fn drain() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Mutex;
+
+    // The buffer is process-global; serialise these tests so `cargo test` with
+    // the default thread pool stays deterministic.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn drain_is_destructive_and_ordered() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let _ = drain();
         log("first");
         log("second");
@@ -72,6 +78,7 @@ mod tests {
 
     #[test]
     fn capacity_is_bounded() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let _ = drain();
         for i in 0..(CAPACITY + 50) {
             log(format!("line {}", i));

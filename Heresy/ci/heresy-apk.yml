@@ -1,0 +1,53 @@
+name: heresy-apk
+
+on:
+  push:
+    branches: ['arena/**']
+    paths:
+      - 'Heresy/**'
+      - '.github/workflows/heresy-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: heresy-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      HERESY_BUILD_LOG: /tmp/heresy-build.log
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build (log is captured for the publish step)
+        run: |
+          set +e
+          bash Heresy/scripts/ci_build.sh 2>&1 | tee "$HERESY_BUILD_LOG"
+          rc=${PIPESTATUS[0]}
+          echo "BUILD_RC=$rc" >> "$GITHUB_ENV"
+          echo "build exited with $rc"
+          exit $rc
+
+      - name: Publish artifacts to branch
+        if: always()
+        run: bash Heresy/scripts/ci_publish.sh

@@ -49,6 +49,13 @@ pub fn parse_addr_public(value: &str) -> Result<SocketAddr, String> {
     parse_addr(value, 9050)
 }
 
+impl Config {
+    /// Convenience so call sites read `Config::parse(block)`.
+    pub fn parse(input: &str) -> Result<Config, String> {
+        parse(input)
+    }
+}
+
 fn parse_addr(value: &str, default_port: u16) -> Result<SocketAddr, String> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
@@ -119,8 +126,10 @@ pub fn parse(input: &str) -> Result<Config, String> {
     if cfg.tcp_port == cfg.dns_port {
         return Err("tcp_port and dns_port must differ".to_string());
     }
-    if cfg.socks.port() == cfg.tcp_port || cfg.resolver.port() == cfg.tcp_port {
-        return Err("tcp_port collides with the Tor/DNS endpoint".to_string());
+    // tcp_port may legitimately be 53 (DNS over TCP stays transparent), but it
+    // must never collide with the SOCKS endpoint we dial out to.
+    if cfg.socks.port() == cfg.tcp_port {
+        return Err("tcp_port collides with the tor socks port".to_string());
     }
     Ok(cfg)
 }

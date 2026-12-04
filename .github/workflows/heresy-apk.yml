@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HERESY_BUILD_LOG: /tmp/heresy-build.log
+      CARGO_TERM_COLOR: never
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,6 +46,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           echo "BUILD_RC=$rc" >> "$GITHUB_ENV"
           echo "build exited with $rc"
+          exit $rc
 
       - name: Publish artifacts to branch
         if: always()
