@@ -40,3 +40,11 @@ android {
         abortOnError false
     }
 }
+
+dependencies {
+    // Bundled Tor daemon + TorService (BSD-3, Guardian Project, Maven Central).
+    // Pinned deliberately: 0.4.9.13+ dropped TorService.EXTRA_PACKAGE_NAME and
+    // some 0.4.9.x builds ship Java 24 bytecode that AGP 8/JDK 17 rejects.
+    implementation 'info.guardianproject:tor-android:0.4.8.21.1'
+    implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
+}

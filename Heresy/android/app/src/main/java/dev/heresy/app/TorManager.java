@@ -1,0 +1,64 @@
+package dev.heresy.app;
+
+import android.content.Context;
+import android.content.Intent;
+import android.util.Log;
+
+/**
+ * Thin wrapper around the bundled Tor daemon (org.torproject.jni.TorService).
+ *
+ * The daemon runs inside Heresy's own process: no Orbot, no termux, no root.
+ * TorService starts tor, waits for its control socket, then publishes the
+ * SOCKS port it actually bound via {@code TorService.socksPort}.
+ */
+public final class TorManager {
+
+    private static final String TAG = "HeresyTor";
+
+    private TorManager() {
+    }
+
+    /** Ask the bundled daemon to boot. Safe to call repeatedly. */
+    public static void start(Context context) {
+        try {
+            Intent intent = new Intent(context, org.torproject.jni.TorService.class);
+            context.startService(intent);
+        } catch (Throwable error) {
+            Log.e(TAG, "could not start bundled tor", error);
+        }
+    }
+
+    public static void stop(Context context) {
+        try {
+            context.stopService(new Intent(context, org.torproject.jni.TorService.class));
+        } catch (Throwable error) {
+            Log.e(TAG, "could not stop bundled tor", error);
+        }
+    }
+
+    /**
+     * SOCKS port published by the daemon, or {@code -1} while it is still
+     * bootstrapping / not running.
+     */
+    public static int socksPort() {
+        try {
+            return org.torproject.jni.TorService.socksPort;
+        } catch (Throwable error) {
+            Log.e(TAG, "socksPort unavailable", error);
+            return -1;
+        }
+    }
+
+    public static String socksEndpoint() {
+        int port = socksPort();
+        return port > 0 ? "127.0.0.1:" + port : "";
+    }
+
+    public static String torrcPath(Context context) {
+        try {
+            return org.torproject.jni.TorService.getTorrc(context).getAbsolutePath();
+        } catch (Throwable error) {
+            return "";
+        }
+    }
+}
