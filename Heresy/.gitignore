@@ -10,3 +10,7 @@ android/local.properties
 # CI publishes these; keep them out of normal commits
 dist/*.apk
 dist/*.log
+
+# python bytecode
+__pycache__/
+*.pyc
