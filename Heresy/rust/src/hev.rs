@@ -22,6 +22,7 @@ const RTLD_NOW: i32 = 2;
 
 type TunnelMain = unsafe extern "C" fn(*const c_char, i32) -> i32;
 type TunnelQuit = unsafe extern "C" fn();
+type TunnelStats = unsafe extern "C" fn(*mut usize, *mut usize, *mut usize, *mut usize);
 
 pub const LIB_NAME: &str = "libhev-socks5-tunnel.so";
 
@@ -105,6 +106,32 @@ pub fn request_quit() {
         let quit: TunnelQuit = unsafe { std::mem::transmute(entry) };
         unsafe { quit() };
     }
+}
+
+/// Packet counters from the engine: (tx_packets, tx_bytes, rx_packets, rx_bytes).
+///
+/// tx counts packets the OS handed to the tun, rx counts what came back from
+/// Tor. They are the only honest proof that other apps' traffic is actually
+/// entering the tunnel - our own probes are excluded from the VPN by design.
+pub fn stats() -> Option<(u64, u64, u64, u64)> {
+    let name = CString::new(LIB_NAME).ok()?;
+    let handle = unsafe { dlopen(name.as_ptr(), RTLD_NOW) };
+    if handle.is_null() {
+        return None;
+    }
+    let entry = symbol(handle, "hev_socks5_tunnel_stats").ok()?;
+    let read: TunnelStats = unsafe { std::mem::transmute(entry) };
+    let mut tx_packets: usize = 0;
+    let mut tx_bytes: usize = 0;
+    let mut rx_packets: usize = 0;
+    let mut rx_bytes: usize = 0;
+    unsafe { read(&mut tx_packets, &mut tx_bytes, &mut rx_packets, &mut rx_bytes) };
+    Some((
+        tx_packets as u64,
+        tx_bytes as u64,
+        rx_packets as u64,
+        rx_bytes as u64,
+    ))
 }
 
 pub fn is_running() -> bool {

@@ -402,10 +402,30 @@ public class MainActivity extends Activity {
             String tor = torReady
                     ? "tor 127.0.0.1:" + TorManager.socksPort()
                     : "tor offline";
-            return String.format(Locale.US, "%s%nuptime %s", tor, duration(uptime));
+            // These counters are the honest answer to "is my traffic actually
+            // going through tor?": our own probes bypass the VPN by design, so
+            // only other apps' packets move them.
+            return String.format(Locale.US,
+                    "%s%nuptime %s%napps to tor  %d pkt / %s%ntor to apps  %d pkt / %s",
+                    tor,
+                    duration(uptime),
+                    object.optLong("tx_packets"),
+                    bytes(object.optLong("tx_bytes")),
+                    object.optLong("rx_packets"),
+                    bytes(object.optLong("rx_bytes")));
         } catch (Exception ignored) {
             return json;
         }
+    }
+
+    private String bytes(long value) {
+        if (value < 1024) {
+            return value + " B";
+        }
+        if (value < 1024L * 1024L) {
+            return String.format(Locale.US, "%.0f KiB", value / 1024.0);
+        }
+        return String.format(Locale.US, "%.1f MiB", value / (1024.0 * 1024.0));
     }
 
     private String duration(long seconds) {

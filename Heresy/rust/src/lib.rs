@@ -296,10 +296,16 @@ pub extern "system" fn Java_dev_heresy_app_Native_stats<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) -> jstring {
+    let (tx_packets, tx_bytes, rx_packets, rx_bytes) =
+        hev::stats().unwrap_or((0, 0, 0, 0));
     let json = format!(
-        "{{\"running\":{},\"uptime\":{}}}",
+        "{{\"running\":{},\"uptime\":{},\"tx_packets\":{},\"tx_bytes\":{},\"rx_packets\":{},\"rx_bytes\":{}}}",
         if running_inner() { "true" } else { "false" },
-        uptime_secs()
+        uptime_secs(),
+        tx_packets,
+        tx_bytes,
+        rx_packets,
+        rx_bytes
     );
     to_java_string(&mut env, json)
 }

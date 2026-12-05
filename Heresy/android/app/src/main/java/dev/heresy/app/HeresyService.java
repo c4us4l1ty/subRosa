@@ -146,8 +146,14 @@ public class HeresyService extends Service {
             return;
         }
         if (!verdict.startsWith("OK")) {
-            notifyStatus("no circuit", "tor is up but has no circuit yet");
-            // Still worth trying: some networks need a moment longer.
+            // Building the tunnel now would show CONNECTED while carrying
+            // nothing: every app would time out or fall back to its browser's
+            // cache, which looks exactly like "the block page still wins".
+            notifyStatus("no circuit",
+                    "tor could not reach the network - this network probably blocks tor");
+            appendServiceLog("no circuit after 3 probes; refusing to build an empty tunnel");
+            tearDown();
+            return;
         }
 
         if (stopping) {
@@ -198,6 +204,10 @@ public class HeresyService extends Service {
         } catch (Throwable error) {
             Log.w(TAG, "could not enter the foreground", error);
         }
+    }
+
+    private void appendServiceLog(String text) {
+        Log.w(TAG, text);
     }
 
     private void notifyStatus(String title, String text) {
