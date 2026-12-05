@@ -133,7 +133,11 @@ for abi in arm64-v8a armeabi-v7a x86_64; do
         # The Rust core dlopens these by name; a silent upstream rename would
         # only surface as "engine missing" on a phone, so check them here.
         for sym in hev_socks5_tunnel_main_from_file hev_socks5_tunnel_quit hev_socks5_tunnel_stats; do
-            if ! "$NM" -D --defined-only "$lib" 2>/dev/null | grep -q "[[:space:]]${sym}\$"; then
+            # awk over the symbol table, not grep: "${sym}\$" inside double
+            # quotes reaches grep as a literal backslash-dollar and matches
+            # nothing, which is how this check first failed.
+            if ! "$NM" -D --defined-only "$lib" 2>/dev/null \
+                    | awk -v want="$sym" '$NF == want { found = 1 } END { exit(found ? 0 : 1) }'; then
                 echo "FATAL: $abi library does not export $sym" >&2
                 exit 14
             fi
