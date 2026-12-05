@@ -32,6 +32,7 @@ def hev_config(socks_port: int = 9050, mtu: int = 1500) -> str:
     return (
         "tunnel:\n"
         f"  name: tun0\n  mtu: {mtu}\n  ipv4: {VPN_ADDRESS}\n"
+        "  ipv6: 'fc00::1'\n"
         "socks5:\n"
         f"  address: {TOR_SOCKS[0]}\n  port: {socks_port}\n  udp: 'udp'\n"
         "mapdns:\n"
@@ -80,6 +81,34 @@ class TestTunnelContract(unittest.TestCase):
         hev = (pathlib.Path(__file__).resolve().parents[1] / "rust/src/hev.rs").read_text()
         for needle in (VPN_ADDRESS, VPN_DNS, MAPDNS_NETWORK, MAPDNS_NETMASK, "mapdns:"):
             self.assertIn(needle, hev, f"hev.rs lost {needle}")
+
+    def test_python_mirror_matches_the_rust_generator_line_by_line(self):
+        """The mirror is only useful if it is the same document.
+
+        It silently lost the ipv6 line once, which made these tests assert a
+        config the app never generated.
+        """
+        import pathlib
+        import re
+
+        hev = (pathlib.Path(__file__).resolve().parents[1] / "rust/src/hev.rs").read_text()
+        body = hev[hev.index("pub fn config_yaml"):hev.index("#[cfg(test)]")]
+
+        pieces = []
+        for match in re.finditer(r'(?:push_str|format!)\(\s*"((?:[^"\\]|\\.)*)"', body):
+            pieces.append(match.group(1).encode().decode("unicode_escape").replace("{}", "{value}"))
+        rust_text = "".join(pieces)
+        mirror_text = hev_config()
+
+        def keys(text):
+            return [line.split(":")[0].strip() for line in text.splitlines() if line.strip()]
+
+        self.assertEqual(keys(rust_text), keys(mirror_text),
+                         f"rust emits\n{rust_text}\nmirror says\n{mirror_text}")
+        for rust_line, mirror_line in zip(rust_text.splitlines(), mirror_text.splitlines()):
+            if "{value}" not in rust_line:
+                self.assertEqual(rust_line, mirror_line, "static line drifted")
+        self.assertIn("ipv6: 'fc00::1'", rust_text)
 
 
 # --------------------------------------------------------------------------
@@ -194,12 +223,44 @@ class TestLogAndStats(unittest.TestCase):
         self.assertEqual(buf[-1], f"line {capacity + 49}")
 
     def test_stats_json_shape(self):
-        blob = ('{"tcp":3,"tcp_failed":0,"dns":0,"dns_failed":0,'
-                '"up":0,"down":0}')
+        """Mirrors lib.rs Native_stats: liveness, uptime and engine counters."""
         import json
-        data = json.loads(blob)
-        self.assertEqual(
-            sorted(data), sorted(["tcp", "tcp_failed", "dns", "dns_failed", "up", "down"]))
+        import pathlib
+
+        keys = ["running", "uptime", "tx_packets", "tx_bytes", "rx_packets", "rx_bytes"]
+        blob = ('{"running":true,"uptime":42,"tx_packets":10,"tx_bytes":900,'
+                '"rx_packets":9,"rx_bytes":800}')
+        self.assertEqual(sorted(json.loads(blob)), sorted(keys))
+
+        lib = (pathlib.Path(__file__).resolve().parents[1] / "rust/src/lib.rs").read_text()
+        for key in keys:
+            self.assertIn('\\"%s\\"' % key, lib, f"lib.rs no longer publishes {key}")
+
+
+class TestBuildHygiene(unittest.TestCase):
+    """Guards that would otherwise only be noticed on someone's phone."""
+
+    def _read(self, rel):
+        import pathlib
+        return (pathlib.Path(__file__).resolve().parents[1] / rel).read_text()
+
+    def test_ci_runs_the_static_checks_and_tests(self):
+        import pathlib
+        wf = (pathlib.Path(__file__).resolve().parents[2]
+              / ".github/workflows/heresy-apk.yml").read_text()
+        self.assertIn("verify_project.py", wf)
+        self.assertIn("unittest discover", wf)
+
+    def test_hev_engine_is_pinned_and_verified(self):
+        import re
+        build = self._read("scripts/ci_build.sh")
+        pin = re.search(r'^HEV_PIN="([0-9a-f]{40})"$', build, re.M)
+        self.assertIsNotNone(pin, "ci_build.sh must pin hev to a 40-char commit")
+        self.assertIn('"$HEV_HEAD" != "$HEV_REF"', build)
+        for symbol in ("hev_socks5_tunnel_main_from_file",
+                       "hev_socks5_tunnel_quit",
+                       "hev_socks5_tunnel_stats"):
+            self.assertIn(symbol, build, f"build does not verify {symbol}")
 
 
 if __name__ == "__main__":

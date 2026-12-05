@@ -10,8 +10,8 @@ android {
         applicationId 'dev.heresy.app'
         minSdk 26          // Android 8.0
         targetSdk 33
-        versionCode 4
-        versionName '2.0.2'
+        versionCode 5
+        versionName '2.0.3'
 
         ndk {
             // Matches the ABIs built by scripts/ci_build.sh

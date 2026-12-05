@@ -209,6 +209,28 @@ def test_lifecycle() -> None:
     check("Native.tunnelStop()" not in activity,
           "no native teardown from the UI thread (ANR guard)")
 
+    # CI must actually run the checks, otherwise they are decoration.
+    workflow = read(REPO / ".github/workflows/heresy-apk.yml")
+    check("verify_project.py" in workflow, "CI runs the static checks")
+    check("unittest discover" in workflow, "CI runs the contract tests")
+
+    # The engine is third-party code inside a privacy app: it must be pinned,
+    # and its exported API verified at build time rather than at runtime.
+    build = read(ROOT / "scripts/ci_build.sh")
+    pin = re.search(r'^HEV_PIN="([0-9a-f]{40})"', build, re.M)
+    check(bool(pin), "hev engine is pinned to a full commit sha")
+    check('"$HEV_HEAD" != "$HEV_REF"' in build, "the checked-out hev commit is verified")
+    check("hev_socks5_tunnel_stats" in build and "-D --defined-only" in build,
+          "engine symbols are verified at build time")
+
+    # A connected tunnel needs a watchdog, or a dead engine black-holes traffic.
+    check("watchTunnel" in svc, "HeresyService watches a live tunnel")
+
+    # The UI must expose the counters, or 'is my traffic going through tor?'
+    # is unanswerable on the device.
+    check("tx_packets" in activity and "rx_packets" in activity,
+          "the UI reports engine packet counters")
+
     # Versions must agree or the UI lies about which build is installed.
     cargo = read(ROOT / "rust/Cargo.toml")
     m = re.search(r'^version\s*=\s*"([^"]+)"', cargo, re.M)

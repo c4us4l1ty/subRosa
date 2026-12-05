@@ -47,6 +47,13 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Static checks and contract tests
+        # These exist so drift is caught here instead of on someone's phone.
+        run: |
+          python3 --version
+          python3 Heresy/scripts/verify_project.py
+          python3 -m unittest discover -s Heresy/tests -v
+
       - name: Build (log is captured for the publish step)
         run: |
           set +e

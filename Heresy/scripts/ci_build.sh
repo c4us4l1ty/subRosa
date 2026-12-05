@@ -76,18 +76,33 @@ done
 # ---------------------------------------------------------------- hev engine
 # MIT-licensed tun2socks (lwIP). Pinned by commit, built with ndk-build, and
 # dropped into jniLibs so the Rust core can dlopen it at runtime.
+# PINNED by commit on purpose. This library is the code that touches every
+# packet inside a privacy app; following the upstream default branch means the
+# shipped bytecode can change without a review or a recorded reason. (It already
+# drifted once between two of our own builds.) Override HEV_REF only when
+# deliberately upgrading, and update this constant in the same commit.
 HEV_REPO="${HEV_REPO:-https://github.com/heiher/hev-socks5-tunnel}"
-HEV_REF="${HEV_REF:-}"          # empty = default branch; pin a SHA for releases
+HEV_PIN="3648d5fa5c45f4a7591f9604d15621269e443479"
+HEV_REF="${HEV_REF:-$HEV_PIN}"
 
 echo "== hev-socks5-tunnel =="
 HEV_WORK="${TMPDIR:-/tmp}/hev-build"
 rm -rf "$HEV_WORK"
-mkdir -p "$HEV_WORK/jni"
-if ! git clone --depth 1 --recursive ${HEV_REF:+--branch "$HEV_REF"} "$HEV_REPO" "$HEV_WORK/jni" 2>&1 | tail -3; then
+mkdir -p "$HEV_WORK"
+if ! git clone --recursive "$HEV_REPO" "$HEV_WORK/jni" 2>&1 | tail -3; then
     echo "FATAL: could not clone hev-socks5-tunnel" >&2
     exit 11
 fi
-echo "hev commit: $(git -C "$HEV_WORK/jni" rev-parse HEAD)"
+if ! git -C "$HEV_WORK/jni" checkout --quiet --recurse-submodules "$HEV_REF"; then
+    echo "FATAL: hev ref '$HEV_REF' not found in $HEV_REPO" >&2
+    exit 11
+fi
+HEV_HEAD="$(git -C "$HEV_WORK/jni" rev-parse HEAD)"
+echo "hev commit: $HEV_HEAD (requested $HEV_REF)"
+if [ "${#HEV_REF}" -eq 40 ] && [ "$HEV_HEAD" != "$HEV_REF" ]; then
+    echo "FATAL: hev checkout $HEV_HEAD does not match the pin $HEV_REF" >&2
+    exit 11
+fi
 
 ndk-build() {
     "$NDK/ndk-build" NDK_PROJECT_PATH="$HEV_WORK" "$@"
@@ -99,6 +114,15 @@ if ! ( cd "$HEV_WORK" && ndk-build APP_ABI="arm64-v8a armeabi-v7a x86_64" -j"$(n
     exit 12
 fi
 
+NM="$TOOLCHAIN/llvm-nm"
+if [ ! -x "$NM" ]; then
+    NM="$(command -v llvm-nm || command -v nm || true)"
+fi
+if [ -z "$NM" ]; then
+    echo "FATAL: no nm available to verify the engine symbols" >&2
+    exit 14
+fi
+
 found_any=0
 for abi in arm64-v8a armeabi-v7a x86_64; do
     lib="$HEV_WORK/libs/$abi/libhev-socks5-tunnel.so"
@@ -106,6 +130,15 @@ for abi in arm64-v8a armeabi-v7a x86_64; do
         mkdir -p "$ANDROID_DIR/app/src/main/jniLibs/$abi"
         cp "$lib" "$ANDROID_DIR/app/src/main/jniLibs/$abi/"
         ls -l "$ANDROID_DIR/app/src/main/jniLibs/$abi/libhev-socks5-tunnel.so"
+        # The Rust core dlopens these by name; a silent upstream rename would
+        # only surface as "engine missing" on a phone, so check them here.
+        for sym in hev_socks5_tunnel_main_from_file hev_socks5_tunnel_quit hev_socks5_tunnel_stats; do
+            if ! "$NM" -D --defined-only "$lib" 2>/dev/null | grep -q "[[:space:]]${sym}\$"; then
+                echo "FATAL: $abi library does not export $sym" >&2
+                exit 14
+            fi
+        done
+        echo "symbols ok: $abi"
         found_any=1
     else
         echo "WARN: hev library missing for $abi" >&2

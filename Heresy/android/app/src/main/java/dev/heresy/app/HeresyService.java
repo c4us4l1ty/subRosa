@@ -172,10 +172,37 @@ public class HeresyService extends Service {
         if (HeresyVpnService.isActive() && Native.isRunning()) {
             state = STATE_CONNECTED;
             notifyStatus("connected", "all tcp is entering tor");
+            watchTunnel();
         } else {
             notifyStatus("failed", "vpn did not come up - check the log");
             tearDown();
         }
+    }
+
+    /**
+     * A connected tunnel that silently loses a half must not linger: with the
+     * VPN up and the engine dead, every app's traffic is black-holed into a
+     * tunnel nobody is reading.
+     */
+    private void watchTunnel() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (!stopping && state == STATE_CONNECTED) {
+                    sleep(2000);
+                    if (stopping || state != STATE_CONNECTED) {
+                        return;
+                    }
+                    if (!Native.isRunning() || !HeresyVpnService.isActive()) {
+                        Log.w(TAG, "tunnel dropped: engine=" + Native.isRunning()
+                                + " vpn=" + HeresyVpnService.isActive());
+                        notifyStatus("disconnected", "the tunnel dropped - stopping tor");
+                        tearDown();
+                        return;
+                    }
+                }
+            }
+        }, "heresy-watch").start();
     }
 
     private void tearDown() {
