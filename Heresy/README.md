@@ -21,9 +21,9 @@ Sideload `Heresy.apk` (CI publishes it to `Heresy/dist/Heresy.apk`):
 adb install -r Heresy.apk
 ```
 
-`versionName` 2.0.0 · `minSdk` 26 · debug-signed (replace the keystore for release).
+`versionName` 2.0.3 · `minSdk` 26 · debug-signed (replace the keystore for release).
 
-APK: 29 MB, sha256 `02d0bceba0205764a022c965b166702245181c9d027fa1416a83d03b2bb8271f`
+APK: 29 MB, sha256 `dc0ede8280984e6d612578a525c531125d94571735df176b27e914bf5f1e3556`
 
 ## Use
 
@@ -33,8 +33,17 @@ APK: 29 MB, sha256 `02d0bceba0205764a022c965b166702245181c9d027fa1416a83d03b2bb8
    status bar while the tunnel is up. First connect takes 10–40 s: Tor has to
    build its first circuit.
 4. Tap **TEST TOR** any time to prove the circuit works (it fetches
-   `check.torproject.org` through Tor and reports the HTTP status).
-5. Tap **DISCONNECT** when done. Tor stops, the VPN closes, traffic is direct.
+   `check.torproject.org` through Tor and reports the HTTP status). Note that
+   this proves *Tor* works, not that other apps' traffic is entering the
+   tunnel - Heresy excludes its own UID from the VPN.
+5. Watch the two counters under the status line while you browse:
+   `apps to tor` (packets the system handed to the tunnel) and `tor to apps`
+   (packets Tor sent back). Both must move; if the first stays at 0 the OS is
+   not routing into the tunnel, and if only the first moves nothing is coming
+   back from Tor.
+6. Tap **DISCONNECT** when done. Tor stops, the VPN closes, traffic is direct.
+   While connected a watchdog re-checks both halves every 2 s: if the engine or
+   the VPN dies, Heresy tears the rest down rather than black-holing traffic.
 
 **RESET** stops Tor and the tunnel if something got stuck (e.g. Tor died mid-
 session, or Android revoked the VPN).
@@ -87,7 +96,7 @@ Architecture and the rules future contributors must follow: [important.md](impor
 ## Credits
 
 * Tor via [guardianproject/tor-android](https://github.com/guardianproject/tor-android) (BSD-3)
-* Datapath via [heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) (MIT, lwIP)
+* Datapath via [heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) (MIT, lwIP), pinned to commit `3648d5fa5c45f4a7591f9604d15621269e443479` and built from source by CI
 
 ## Legal
 

@@ -192,8 +192,8 @@ python3 -m unittest discover -s Heresy/tests # contract golden values
 
 ## 8. Current status
 
-Snapshot: 2026-12-04, branch `arena/73adbbe4-subrosa`, **v2.0.0** —
-`dist/Heresy.apk`, 29 MB, sha256 `02d0bceba0205764a022c965b166702245181c9d027fa1416a83d03b2bb8271f`.
+Snapshot: 2026-12-05, branch `arena/73adbbe4-subrosa`, **v2.0.3** —
+`dist/Heresy.apk`, 29 MB, sha256 `dc0ede8280984e6d612578a525c531125d94571735df176b27e914bf5f1e3556`.
 
 Verified by CI + static checks (not by a device — none was available):
 
@@ -216,7 +216,8 @@ Verified by CI + static checks (not by a device — none was available):
   intercepted in `udp_recv_handler`, and fake IPs are converted back to
   hostnames by `hev_mapped_dns_lookup` inside `hev_socks5_addr_from_lwip`;
   i.e. the SOCKS5 CONNECT carries a domain name and Tor resolves it.
-* **Tests**: 16 Rust unit tests, 15 Python contract tests, 77 static checks.
+* **Tests**: 16 Rust unit tests, 18 Python contract tests, 88 static checks, all
+  executed by CI before the build (they used to be decoration).
 * **Bugs caught before release** (both would have produced a dead app):
   1. `format!` line continuations flattened the YAML, nesting `socks5`/`mapdns`
      inside `tunnel:` — hev would fall back to `127.0.0.1:1080`. Fixed and pinned
@@ -249,6 +250,19 @@ Verified by CI + static checks (not by a device — none was available):
  10. RESET called native teardown on the UI thread, which can block for seconds
      while the engine unwinds; it now goes through the same background path as
      DISCONNECT.
+ 11. **The engine was not pinned.** `ci_build.sh` cloned hev's default branch, and
+     it demonstrably drifted between two of our own builds (`2442a20…` then
+     `3648d5f…`) with no review or record. Now pinned, the checkout is asserted
+     against the pin, and the three symbols we dlopen are verified with `nm -D`
+     at build time instead of failing silently on a phone.
+ 12. **CI never ran the checks.** 88 static checks and 18 contract tests existed
+     but only ran by hand. Both now run before the build, so drift fails the run.
+ 13. **No watchdog.** Once CONNECTED nothing watched the tunnel: a dead engine or
+     a revoked VPN left the other half running and silently black-holed all
+     traffic. A 2 s watchdog now tears the stack down and says so.
+ 14. The Python config mirror had drifted from the Rust generator (no `ipv6`), so
+     the contract tests asserted a config the app never emitted; they now compare
+     the two line by line. The stats test still described the v1 JSON blob.
 
 **Not verified — the honest gap:** the datapath has never run on hardware.
 tun → hev → tor → page load is designed from documented behaviour, not observed.
