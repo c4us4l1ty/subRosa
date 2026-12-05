@@ -23,7 +23,7 @@ adb install -r Heresy.apk
 
 `versionName` 2.0.3 · `minSdk` 26 · debug-signed (replace the keystore for release).
 
-APK: 29 MB, sha256 `02d0bceba0205764a022c965b166702245181c9d027fa1416a83d03b2bb8271f`
+APK: 29 MB, sha256 `dc0ede8280984e6d612578a525c531125d94571735df176b27e914bf5f1e3556`
 
 ## Use
 
