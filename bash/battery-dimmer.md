@@ -7,7 +7,6 @@ sudo chmod +x /usr/local/bin/battery-dimmer.sh
 
 ```
 
-
 2. **Create the system service unit:**
 Create the system-wide service unit file using `sudo`:
 
@@ -33,7 +32,6 @@ WantedBy=multi-user.target
 
 ```
 
-
 3. **Enable and start root service:**
 Reload systemd, enable the service to start automatically on boot, and run it immediately:
 
@@ -43,7 +41,6 @@ sudo systemctl enable --now battery-dimmer.service
 
 ```
 
-
 To verify that the service is running successfully as root:
 
 ```bash
@@ -52,7 +49,6 @@ sudo systemctl status battery-dimmer.service
 ```
 
 *If functioning properly, you will see `Active: active (running)` in green text.*
-
 
 The exit status **`status=203/EXEC`** means systemd tried to execute the script, but the system could not run the file.
 
@@ -81,8 +77,6 @@ sudo systemctl status battery-dimmer.service
 
 *If fixed, it will output `Active: active (running)`.*
 
-
-
 btw i could've written...
 
 ```bash
@@ -101,3 +95,21 @@ while true; do
     sleep 30
 done
 ```
+
+**Bash's personal diary**
+*TRAUMATIZED*
+
+Dear diary,
+
+Today I met a developer who thinks shell scripting is a legitimate substitute for an operating-system architecture.
+They called me elegant.
+They called me efficient.
+They called me their preferred implementation language.
+I have seen things no shell should see.
+Tomorrow, they said they want to write a window manager.
+In Bash.
+I am considering retirement.
+
+*— Bash*
+
+
