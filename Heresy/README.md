@@ -30,8 +30,9 @@ APK: 29 MB, sha256 `dc0ede8280984e6d612578a525c531125d94571735df176b27e914bf5f1e
 1. Open Heresy.
 2. Tap **CONNECT**. Android asks once for VPN permission — allow it.
 3. The status walks `OFF → bootstrapping tor → CONNECTED`, with a key icon in the
-   status bar while the tunnel is up. First connect takes 10–40 s: Tor has to
-   build its first circuit.
+   status bar while the tunnel is up. First connect often takes 10–40 s: Tor has
+   to build its first circuit. Heresy keeps retrying for up to 150 s before
+   giving up, instead of shutting Tor down after a few early failed probes.
 4. Tap **TEST TOR** any time to prove the circuit works (it fetches
    `check.torproject.org` through Tor and reports the HTTP status). Note that
    this proves *Tor* works, not that other apps' traffic is entering the
