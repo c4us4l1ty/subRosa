@@ -21,6 +21,17 @@ public final class TorManager {
     /** Ask the bundled daemon to boot. Safe to call repeatedly. */
     public static void start(Context context) {
         try {
+            int currentPort = org.torproject.jni.TorService.socksPort;
+            if (currentPort > 0 && isListening(currentPort)) {
+                Log.i(TAG, "bundled tor is already listening on 127.0.0.1:" + currentPort);
+                return;
+            }
+
+            // TorService.socksPort is static and is not cleared when its service
+            // exits. A stale positive value made callers probe a dead loopback
+            // port (ECONNREFUSED / errno 111) instead of waiting for the new
+            // daemon to publish its listener.
+            org.torproject.jni.TorService.socksPort = -1;
             Intent intent = new Intent(context, org.torproject.jni.TorService.class);
             context.startService(intent);
         } catch (Throwable error) {
