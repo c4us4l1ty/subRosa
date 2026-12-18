@@ -127,8 +127,9 @@ public class HeresyService extends Service {
         if (stopping) {
             return;
         }
-        if (port <= 0) {
-            notifyStatus("failed", "tor did not start - open Heresy for the log");
+        if (port <= 0 || !TorManager.isListening(port)) {
+            notifyStatus("failed", "Tor SOCKS listener did not start; check the log");
+            appendServiceLog("no live Tor SOCKS listener at bootstrap deadline (port=" + port + ")");
             tearDown();
             return;
         }

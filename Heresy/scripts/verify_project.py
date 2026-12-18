@@ -183,6 +183,8 @@ def test_lifecycle() -> None:
     check("isListening" in tor, "TorManager probes the socks port before use")
     check("TorManager.isListening(port)" in svc, "bootstrap waits for a listening port")
     check("TorManager.isListening(socksPort)" in vpn, "vpn service refuses a dead socks port")
+    check("TorService.socksPort = -1" in tor and "currentPort > 0 && isListening(currentPort)" in tor,
+          "stale Tor SOCKS port is cleared unless its listener is live")
     check("while (!stopping && System.currentTimeMillis() < deadline)" in svc
           and "attempt < 3" not in svc and "Duration::from_secs(8)" in lib,
           "Tor circuit probes retry through the bootstrap budget with bounded attempts")
