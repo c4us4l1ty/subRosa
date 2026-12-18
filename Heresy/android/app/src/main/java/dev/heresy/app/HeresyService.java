@@ -109,10 +109,13 @@ public class HeresyService extends Service {
 
     private void bringUp() {
         stopService(new Intent(this, HeresyVpnService.class));
+        // One end-to-end bootstrap budget: Tor can publish SOCKS well before it
+        // has built its first circuit. Do not tear it down after a handful of
+        // early failed probes.
+        long deadline = System.currentTimeMillis() + BOOTSTRAP_TIMEOUT_MS;
         TorManager.start(this);
 
         int port = -1;
-        long deadline = System.currentTimeMillis() + BOOTSTRAP_TIMEOUT_MS;
         while (!stopping && System.currentTimeMillis() < deadline) {
             port = TorManager.socksPort();
             if (port > 0 && TorManager.isListening(port)) {
@@ -132,26 +135,30 @@ public class HeresyService extends Service {
 
         notifyStatus("bootstrapping", "tor socks on 127.0.0.1:" + port);
 
-        // A listening SOCKS port is not the same as a working circuit; probe
-        // before we claim success (retry: circuits take a few seconds).
+        // SOCKS comes up before Tor's first circuit. Keep testing for the rest
+        // of the bootstrap budget rather than abandoning Tor after ~8 seconds.
+        // Each native probe has a bounded timeout, and cancellation is checked
+        // between attempts so RESET remains responsive.
         String verdict = "";
-        for (int attempt = 0; attempt < 3 && !stopping; attempt++) {
+        int attempt = 0;
+        while (!stopping && System.currentTimeMillis() < deadline) {
+            attempt++;
             verdict = Native.probe("127.0.0.1:" + port);
             if (verdict.startsWith("OK")) {
+                appendServiceLog("Tor circuit verified on attempt " + attempt);
                 break;
             }
-            sleep(2500);
+            appendServiceLog("Tor circuit not ready (attempt " + attempt + "): " + verdict);
+            if (System.currentTimeMillis() < deadline) {
+                sleep(2000);
+            }
         }
         if (stopping) {
             return;
         }
         if (!verdict.startsWith("OK")) {
-            // Building the tunnel now would show CONNECTED while carrying
-            // nothing: every app would time out or fall back to its browser's
-            // cache, which looks exactly like "the block page still wins".
-            notifyStatus("no circuit",
-                    "tor could not reach the network - this network probably blocks tor");
-            appendServiceLog("no circuit after 3 probes; refusing to build an empty tunnel");
+            notifyStatus("no circuit", "Tor did not build a circuit within 150 seconds");
+            appendServiceLog("bootstrap timed out after " + attempt + " circuit probes");
             tearDown();
             return;
         }
@@ -164,17 +171,32 @@ public class HeresyService extends Service {
         Intent vpn = new Intent(this, HeresyVpnService.class);
         vpn.setAction(HeresyVpnService.ACTION_START);
         vpn.putExtra(HeresyVpnService.EXTRA_SOCKS, port);
-        startService(vpn);
+        try {
+            startService(vpn);
+        } catch (Throwable error) {
+            Log.e(TAG, "could not start vpn service", error);
+            notifyStatus("failed", "Android refused to start the VPN service");
+            tearDown();
+            return;
+        }
 
-        sleep(600);
-        // Both halves must be real: the tun claimed by the VPN service and the
-        // engine still alive behind it.
+        // Service delivery and loading the native engine are asynchronous; a
+        // fixed 600 ms sleep races slower devices and falsely tears down a valid
+        // connection. Wait for both halves, bounded and cancellable.
+        long vpnDeadline = System.currentTimeMillis() + 15_000L;
+        while (!stopping && System.currentTimeMillis() < vpnDeadline
+                && !(HeresyVpnService.isActive() && Native.isRunning())) {
+            sleep(200);
+        }
+        if (stopping) {
+            return;
+        }
         if (HeresyVpnService.isActive() && Native.isRunning()) {
             state = STATE_CONNECTED;
             notifyStatus("connected", "all tcp is entering tor");
             watchTunnel();
         } else {
-            notifyStatus("failed", "vpn did not come up - check the log");
+            notifyStatus("failed", "VPN did not start within 15 seconds - check the log");
             tearDown();
         }
     }

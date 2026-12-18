@@ -183,6 +183,9 @@ def test_lifecycle() -> None:
     check("isListening" in tor, "TorManager probes the socks port before use")
     check("TorManager.isListening(port)" in svc, "bootstrap waits for a listening port")
     check("TorManager.isListening(socksPort)" in vpn, "vpn service refuses a dead socks port")
+    check("while (!stopping && System.currentTimeMillis() < deadline)" in svc
+          and "attempt < 3" not in svc and "Duration::from_secs(8)" in lib,
+          "Tor circuit probes retry through the bootstrap budget with bounded attempts")
 
     # Teardown must release the engine and the tun even without an explicit STOP.
     check("tearDown()" in vpn.split("onDestroy")[1] if "onDestroy" in vpn else False,

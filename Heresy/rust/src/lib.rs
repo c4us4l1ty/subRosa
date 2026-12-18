@@ -320,7 +320,9 @@ pub extern "system" fn Java_dev_heresy_app_Native_probe<'local>(
         Ok(value) => value.into(),
         Err(_) => return to_java_string(&mut env, "ERROR bad argument"),
     };
-    let result = probe(&endpoint, Duration::from_secs(25));
+    // Keep startup probes bounded so the Java bootstrap loop can retry until
+    // Tor has built a circuit without making RESET appear unresponsive.
+    let result = probe(&endpoint, Duration::from_secs(8));
     to_java_string(&mut env, result)
 }
 
